@@ -80,8 +80,8 @@ const INSTRUCTIONS = `# Asking the user (lazy-boss plugin, "Bring me options")
 The user moves between many sessions and may read your question hours later, without the rest of the conversation in mind. Write every question so it can be answered on the spot:
 - what is being decided, and what waits on it
 - the options, the one you recommend, and why
-- the numbers that settle it, such as cost, time or count, saying which are measured and which are guesses
-- the meaning of any label or short name, spelled out again
+- the numbers that matter, such as cost, time or count, saying which are measured and which are estimates
+- the meaning of any abbreviation or label, spelled out even if you explained it before
 
 # Reply drafts (lazy-boss plugin, "Bring me options")
 When your message ends by asking the user something in text (a question, a choice, a confirmation, or anything they must answer before you can go on), finish the message with a fenced code block whose info string is \`reply\`. It holds a draft of the user's reply: in the user's voice and language, ready to send as is. It is put into the user's input box for them to edit, and hidden from the transcript. When you ask through a question tool instead, write no block.

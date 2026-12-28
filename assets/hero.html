@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; }
+  svg { display: block; }
+  .title { font: 800 108px "Avenir Next", sans-serif; letter-spacing: -5px; }
+  .line { font: 600 27px "Avenir Next", sans-serif; }
+  .mono { font: 500 18px Menlo, monospace; }
+</style>
+<svg width="1280" height="640" viewBox="0 0 1280 640" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="stripes" width="44" height="44" patternUnits="userSpaceOnUse">
+      <rect width="44" height="44" fill="#e8553d"/><rect width="16" height="44" fill="#fff1d6"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="640" fill="#ffc94d"/>
+  <circle cx="640" cy="404" r="196" fill="#ffdb82"/>
+  <rect y="572" width="1280" height="68" fill="#f0ac2b"/>
+
+  <text x="640" y="122" text-anchor="middle" class="title" fill="#1d2440">lazy-boss</text>
+  <text x="640" y="180" text-anchor="middle" class="line" fill="#1d2440">Your call. Bring me options. Wake me if you need me.</text>
+
+  <!-- ropes -->
+  <g stroke="#1d2440" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M396 318 L450 346 M396 318 L466 398"/>
+    <path d="M884 318 L830 346 M884 318 L814 398"/>
+  </g>
+
+  <!-- boss, behind the cloth -->
+  <g>
+    <path d="M556 420 C566 340 640 322 700 366 C740 392 770 396 792 398 L792 450 L556 450 Z" fill="#35509b"/>
+    <path d="M560 398 C572 356 604 340 636 342 L616 420 L560 430 Z" fill="#fff"/>
+    <path d="M598 356 l18 -8 l12 14 l-10 50 l-18 10 l-8 -14 z" fill="#1d2440"/>
+    <g transform="rotate(-24 524 356)">
+      <circle cx="524" cy="352" r="44" fill="#f7c09a"/>
+      <path d="M481 346 C480 300 520 294 542 304 C560 306 570 322 567 340 C548 322 512 322 481 346 Z" fill="#4a2c20"/>
+      <rect x="480" y="338" width="88" height="25" rx="12" fill="#1d2440"/>
+      <path d="M500 351 q8 7 16 0 M534 351 q8 7 16 0" stroke="#ffc94d" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="527" cy="380" rx="8" ry="6" fill="#8d3b2c"/>
+    </g>
+    <g transform="rotate(14 770 376)"><path d="M752 398 V350 q0 -14 14 -14 q16 0 16 16 V398 Z" fill="#1d2440"/><path d="M778 404 V356 q0 -14 14 -14 q16 0 16 16 V404 Z" fill="#2b3560"/></g>
+  </g>
+
+  <!-- cloth -->
+  <path d="M446 344 C520 420 760 420 834 344 C812 500 720 536 640 536 C560 536 468 500 446 344 Z" fill="url(#stripes)"/>
+  <path d="M446 344 C520 420 760 420 834 344" fill="none" stroke="#1d2440" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- arm and mug -->
+  <path d="M664 392 C690 430 694 466 690 500" stroke="#fff" stroke-width="24" fill="none" stroke-linecap="round"/>
+  <circle cx="689" cy="514" r="14" fill="#f7c09a"/>
+  <g transform="rotate(8 690 536)"><rect x="672" y="518" width="36" height="34" rx="5" fill="#1d2440"/><path d="M708 526 q15 8 0 18" stroke="#1d2440" stroke-width="6" fill="none"/></g>
+
+  <!-- z -->
+  <g fill="#1d2440" font-family="Avenir Next" font-weight="800"><text x="560" y="290" font-size="30">z</text><text x="584" y="262" font-size="40">z</text><text x="614" y="230" font-size="52">z</text></g>
+
+  <!-- left terminal: gets on with it -->
+  <g>
+    <rect x="96" y="500" width="16" height="84" fill="#1d2440"/><rect x="352" y="500" width="16" height="84" fill="#1d2440"/>
+    <rect x="56" y="242" width="344" height="272" rx="16" fill="#1d2440"/>
+    <circle cx="82" cy="268" r="6" fill="#e8553d"/><circle cx="102" cy="268" r="6" fill="#ffc94d"/><circle cx="122" cy="268" r="6" fill="#6fcf97"/>
+    <g class="mono" fill="#dfe5ff">
+      <text x="82" y="318"><tspan fill="#6fcf97">✓</tspan> picked option B</text>
+      <text x="82" y="352"><tspan fill="#6fcf97">✓</tspan> wrote the tests</text>
+      <text x="82" y="386"><tspan fill="#6fcf97">✓</tspan> fixed the parser</text>
+      <text x="82" y="432" fill="#8f9bd0">Decided without asking</text>
+      <text x="82" y="464">- 3 choices, all listed</text>
+    </g>
+  </g>
+
+  <!-- right terminal: needs the boss -->
+  <g>
+    <rect x="912" y="500" width="16" height="84" fill="#1d2440"/><rect x="1168" y="500" width="16" height="84" fill="#1d2440"/>
+    <rect x="880" y="242" width="344" height="272" rx="16" fill="#1d2440"/>
+    <circle cx="906" cy="268" r="6" fill="#e8553d"/><circle cx="926" cy="268" r="6" fill="#ffc94d"/><circle cx="946" cy="268" r="6" fill="#6fcf97"/>
+    <g class="mono" fill="#dfe5ff">
+      <text x="906" y="318" fill="#ffc94d">Delete the old data?</text>
+      <text x="906" y="352">A  keep a copy first</text>
+      <text x="906" y="386">B  delete it now</text>
+      <text x="906" y="420" fill="#8f9bd0">I recommend A.</text>
+    </g>
+    <rect x="900" y="442" width="304" height="48" rx="8" fill="#2b3560"/>
+    <text x="918" y="472" class="mono" fill="#fff">› {{A / B}}</text>
+    <rect x="1048" y="456" width="10" height="21" fill="#ffc94d"/>
+    <g transform="translate(1214 244)"><circle r="27" fill="#e8553d"/><text y="10" text-anchor="middle" font-family="Avenir Next" font-weight="800" font-size="30" fill="#fff">1</text></g>
+  </g>
+</svg>
