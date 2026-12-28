@@ -12,7 +12,7 @@ Claude makes the routine decisions and stops only when it needs you. You can see
 
 **To jump straight to a session on a server, you need [herdr](https://herdr.dev)**, a terminal multiplexer for coding agents. On your Mac, herdr or Otty (a terminal app) does the same. Without them you get a command to run instead. Everything else works without either.
 
-The plugin is for Claude Code. If you use another agent, or don't want a plugin, [copy the instructions](#-without-the-plugin) instead.
+The plugin is for Claude Code. If you use another agent, or don't want a plugin, you can [copy the instructions](#-without-the-plugin) and get part of it: your agent makes routine decisions and reports them, and asks with options and a draft reply. Collecting questions, jumping to sessions and notifications need the plugin.
 
 ## 😴 What changes
 
@@ -66,7 +66,7 @@ Edit the list of things to ask about first as you like. The instructions are in 
 | | Needed for |
 | --- | --- |
 | Claude Code, on a Mac | Everything. Built and tested with 2.1.358 |
-| `ssh <host>` without typing a password | Collecting from a server. The server can be Linux or Mac. Install the plugin there too if you want "Your call" and "Bring me options" on the server |
+| `ssh <host>` without typing a password | Collecting from a server. The server can be Linux or Mac. Install the plugin there too if you want "Your call" and "Bring me options" on the server; what Claude must ask first and the language are copied from your Mac |
 | [herdr](https://herdr.dev), optional | Jumping straight to a session in herdr, on this Mac or on a server. Without it on the server, you get the `ssh` command to run instead. Tested with 0.7.3 and 0.8.0 |
 | Otty, a Mac terminal app, optional | Jumping straight to a terminal tab on this Mac. Without it, a session that is not in herdr gets you the command that resumes it, and notifications come from Script Editor. Tested with 1.6.5 |
 

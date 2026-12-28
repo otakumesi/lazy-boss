@@ -12,9 +12,9 @@ Talk in the user's language. For a later change, do only the part it concerns.
    - **Notifications**: on or off? On means one macOS notification after 30 minutes without typing in any session, and at most one every 3 hours while typing.
    - **Language** of the drafts and notifications: follow what they write in (recommended), English, or Japanese.
 3. **Apply.**
-   - `lazy-boss server add <host>` for each chosen host. It needs a login that works without a password prompt; if it fails, show the error and carry on without that host. Tell the user to install the plugin on that host too, since asking and deciding happen where the session runs.
-   - `lazy-boss ask-first "<thing>" "<thing>"` with every thing they picked or wrote, `lazy-boss ask-first default` for exactly the recommended three or none, or `lazy-boss ask-first everything`. It takes effect in new sessions.
+   - `lazy-boss server add <host>` for each chosen host. It needs a login that works without a password prompt; if it fails, show the error and carry on without that host. If it prints that the plugin is not installed there, tell the user to install it on that host too, since asking and deciding happen where the session runs.
+   - `lazy-boss ask-first "<thing>" "<thing>"` with every thing they picked or wrote, `lazy-boss ask-first default` for exactly the recommended three or none, or `lazy-boss ask-first everything`. It takes effect in new sessions. This and `language` are copied to every chosen host; if one fails, say that the host still has its old settings.
    - `lazy-boss language auto`, `en` or `ja`.
    - If notifications are on, `lazy-boss notify on`, then `lazy-boss notify test`, and ask whether it appeared. If it did not: System Settings > Notifications must allow Otty, or Script Editor when Otty is not in use, and Otty also needs `notification-foreground = "always"` to show it while in front.
 4. **Finish.** Run `lazy-boss setup-done`, so `list` stops suggesting it.
-5. **Report** with the `lazy-boss:status` skill. For waits that look abandoned, ask which are on hold and which need no reply any more, and record them. Close by telling the user they can ask "what is waiting for me?" (返事待ちは？) in any session, and change these choices with `/lazy-boss:init`.
+5. **Report** with the `lazy-boss:status` skill. Close by telling the user they can ask "what is waiting for me?" (返事待ちは？) in any session, and change these choices with `/lazy-boss:init`.

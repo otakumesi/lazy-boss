@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"regexp"
@@ -76,6 +77,40 @@ func change(home string, edit func(*config)) error {
 	return c.save(home)
 }
 
+func changeEverywhere(home string, edit func(*config)) error {
+	if err := change(home, edit); err != nil {
+		return err
+	}
+	c, err := readConfig(home)
+	if err != nil {
+		return err
+	}
+	return shareSettings(c, c.Servers)
+}
+
+func addServer(home, host string) error {
+	if err := install(host); err != nil {
+		return err
+	}
+	err := change(home, func(c *config) {
+		if !slices.Contains(c.Servers, host) {
+			c.Servers = append(c.Servers, host)
+		}
+	})
+	if err != nil {
+		return err
+	}
+	c, err := readConfig(home)
+	if err != nil {
+		return err
+	}
+	installed, err := hasPlugin(host)
+	if err == nil && !installed {
+		fmt.Printf("the plugin is not installed on %s\n", host)
+	}
+	return errors.Join(err, shareSettings(c, []string{host}))
+}
+
 func command(args []string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -90,6 +125,12 @@ func command(args []string) error {
 	case is(1, "scan"):
 		sum, err := scan(home)
 		return errors.Join(encode(sum), err)
+	case is(1, "receive-settings"):
+		data, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return err
+		}
+		return receiveSettings(home, data)
 	case is(2, "locate"):
 		s, err := locate(home, args[1])
 		if err != nil {
@@ -147,14 +188,7 @@ func command(args []string) error {
 		if !hostName.MatchString(host) {
 			return fmt.Errorf("not a host name: %q", host)
 		}
-		if err := install(host); err != nil {
-			return err
-		}
-		return change(home, func(c *config) {
-			if !slices.Contains(c.Servers, host) {
-				c.Servers = append(c.Servers, host)
-			}
-		})
+		return addServer(home, host)
 	case is(3, "server", "remove"):
 		return change(home, func(c *config) {
 			c.Servers = slices.DeleteFunc(c.Servers, func(h string) bool { return h == args[2] })
@@ -170,11 +204,11 @@ func command(args []string) error {
 		}
 		return show("lazy-boss", c.wording().test)
 	case is(2, "language") && slices.Contains([]string{"auto", "en", "ja"}, args[1]):
-		return change(home, func(c *config) { c.Language = strings.TrimPrefix(args[1], "auto") })
+		return changeEverywhere(home, func(c *config) { c.Language = strings.TrimPrefix(args[1], "auto") })
 	case is(2, "ask-first", "default"):
-		return change(home, func(c *config) { c.AskFirst = nil })
+		return changeEverywhere(home, func(c *config) { c.AskFirst = nil })
 	case len(args) > 1 && args[0] == "ask-first":
-		return change(home, func(c *config) { c.AskFirst = args[1:] })
+		return changeEverywhere(home, func(c *config) { c.AskFirst = args[1:] })
 	}
 	return errors.New(usage)
 }

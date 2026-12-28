@@ -13,7 +13,7 @@ import (
 	"sync"
 )
 
-const version = "0.2.0"
+const version = "0.2.1"
 
 const remoteBinary = ".claude/" + plugin + "/" + plugin + "-" + version
 
@@ -77,16 +77,48 @@ func install(host string) error {
 	return err
 }
 
-func scanServer(host string) (sum summary, err error) {
-	const command = remoteBinary + " scan"
-	out, err := ssh(host, command, nil)
+func runHelper(host, args string, stdin []byte) ([]byte, error) {
+	command := remoteBinary + " " + args
+	out, err := ssh(host, command, stdin)
 	var exit *exec.ExitError
 	if errors.As(err, &exit) && exit.ExitCode() == 127 {
 		if err = install(host); err != nil {
-			return sum, fmt.Errorf("could not update the helper: %w", err)
+			return nil, fmt.Errorf("could not update the helper: %w", err)
 		}
-		out, err = ssh(host, command, nil)
+		out, err = ssh(host, command, stdin)
 	}
+	return out, err
+}
+
+func hasPlugin(host string) (bool, error) {
+	out, err := ssh(host, fmt.Sprintf(`grep -qs '"%s@' ~/.claude/plugins/installed_plugins.json && echo yes || echo no`, plugin), nil)
+	return strings.TrimSpace(string(out)) == "yes", err
+}
+
+func shareSettings(c config, hosts []string) error {
+	data, err := json.Marshal(c.settings)
+	if err != nil {
+		return err
+	}
+	var failed error
+	for _, host := range hosts {
+		if _, err := runHelper(host, "receive-settings", data); err != nil {
+			failed = errors.Join(failed, fmt.Errorf("saved here, but not on %s: %w", host, err))
+		}
+	}
+	return failed
+}
+
+func receiveSettings(home string, data []byte) error {
+	var s settings
+	if err := json.Unmarshal(data, &s); err != nil {
+		return err
+	}
+	return change(home, func(c *config) { c.settings = s })
+}
+
+func scanServer(host string) (sum summary, err error) {
+	out, err := runHelper(host, "scan", nil)
 	if len(out) > 0 {
 		err = errors.Join(err, json.Unmarshal(out, &sum))
 	}

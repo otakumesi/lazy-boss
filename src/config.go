@@ -10,13 +10,17 @@ import (
 	"time"
 )
 
+type settings struct {
+	Language string   `json:"language,omitempty"`
+	AskFirst []string `json:"askFirst,omitempty"`
+}
+
 type config struct {
-	SetUp    bool                 `json:"setUp"`
-	Language string               `json:"language,omitempty"`
-	AskFirst []string             `json:"askFirst,omitempty"`
-	Servers  []string             `json:"servers"`
-	Hold     map[string]string    `json:"hold"`
-	Done     map[string]time.Time `json:"done"`
+	SetUp bool `json:"setUp"`
+	settings
+	Servers []string             `json:"servers"`
+	Hold    map[string]string    `json:"hold"`
+	Done    map[string]time.Time `json:"done"`
 }
 
 func stateDir(home string) string { return filepath.Join(home, ".claude", plugin) }

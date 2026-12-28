@@ -16,9 +16,9 @@ Answer in the user's language. Everything goes through the `lazy-boss` command.
    - **On hold**: one line
    - Anything `not fully checked`, such as a server that did not answer
 
-A long wait may be deliberate. Ask why, then record the answer: `lazy-boss hold <project folder or ID> "<reason>"`, or `lazy-boss done <ID>` when no reply is needed any more. `unhold` when the reason is gone.
+A long wait may be deliberate. Ask only whether to keep it in the list, put it on hold, or drop it because it needs no reply, then record the answer: `lazy-boss hold <project folder or ID> "<reason>"`, or `lazy-boss done <ID>` when no reply is needed any more. `unhold` when the reason is gone.
 
-The user answers in the session that asked. Give them the draft and offer to open the session; approvals and decisions are theirs to type there.
+The user answers in the session that asked. Say so beside each draft, and offer to open the session; approvals and decisions are theirs to type there. When they answer a waiting question here, that session has not heard it: leave its work to it, give their answer back as text to send there, and offer to open it.
 
 ## Open a session
 

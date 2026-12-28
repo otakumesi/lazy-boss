@@ -1,6 +1,6 @@
 {
   "name": "lazy-boss",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Semi-autonomous Claude Code for lazy people. Claude decides what it can, stops only for what it must not do alone, and brings the questions from all your sessions to you, each with a draft reply.",
   "author": {
     "name": "Takuro Niitsuma"
