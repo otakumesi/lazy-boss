@@ -17,6 +17,7 @@ import (
 var (
 	sessionID = regexp.MustCompile(`^[0-9a-f]{8}[0-9a-f-]*$`)
 	ottyPane  = regexp.MustCompile(`\bOTTY_PANE_ID=(\S+)`)
+	rexBlock  = regexp.MustCompile(`\bREX_BLOCK=(block:[0-9a-f-]+)`)
 	paneID    = regexp.MustCompile(`"pane_id": ?"([^"]+)"`)
 )
 
@@ -86,38 +87,60 @@ func ottyPanes() map[string]string {
 
 func showOtty(pane string) error { return run("open", "otty://pane/"+pane) }
 
-func showOttyRunning(command *regexp.Regexp, otherwise string) error {
-	if !has("otty") {
-		fmt.Println("selected in herdr; switch to the terminal showing it:", otherwise)
-		return nil
+type screen struct{ otty, rex string }
+
+func screenIn(env string) screen {
+	if m := rexBlock.FindStringSubmatch(env); m != nil && strings.Contains(env, " TERM_PROGRAM=rex ") {
+		return screen{rex: m[1]}
 	}
+	if m := ottyPane.FindStringSubmatch(env); m != nil {
+		return screen{otty: "p_" + m[1]}
+	}
+	return screen{}
+}
+
+func screenOf(pid string) screen {
+	env, _ := exec.Command("ps", "-Eww", "-p", pid, "-o", "command=").Output()
+	return screenIn(strings.TrimSpace(string(env)) + " ")
+}
+
+func lastInput(tty string) float64 {
+	out, _ := exec.Command("stat", "-f", "%Fa", "/dev/"+tty).Output()
+	seconds, _ := strconv.ParseFloat(strings.TrimSpace(string(out)), 64)
+	return seconds
+}
+
+func showRunning(command *regexp.Regexp, otherwise string) error {
 	alive := ottyPanes()
 	out, err := output(exec.Command("ps", "-axo", "pid=,tty=,command="))
 	if err != nil {
 		return err
 	}
-	var best string
-	var used time.Time
+	var best screen
+	used := 0.0
 	for _, line := range strings.Split(string(out), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) < 3 || !strings.HasPrefix(fields[1], "ttys") || !command.MatchString(strings.Join(fields[2:], " ")) {
 			continue
 		}
-		env, _ := exec.Command("ps", "-Eww", "-p", fields[0], "-o", "command=").Output()
-		m := ottyPane.FindSubmatch(env)
-		if m == nil {
+		s := screenOf(fields[0])
+		if _, ok := alive[s.otty]; !ok && s.rex == "" {
 			continue
 		}
-		pane := "p_" + string(m[1])
-		info, err := os.Stat("/dev/" + fields[1])
-		if _, ok := alive[pane]; ok && err == nil && (best == "" || info.ModTime().After(used)) {
-			best, used = pane, info.ModTime()
+		if at := lastInput(fields[1]); at > used {
+			best, used = s, at
 		}
 	}
-	if best != "" {
-		return showOtty(best)
+	switch {
+	case best.rex != "":
+		return showRex(best.rex)
+	case best.otty != "":
+		return showOtty(best.otty)
+	case has("otty"):
+		return newOttyTab("", otherwise)
 	}
-	return newOttyTab("", otherwise)
+	fmt.Println("selected in herdr; switch to the terminal showing it:", otherwise)
+	return nil
 }
 
 func newOttyTab(dir, command string) error {
@@ -134,14 +157,14 @@ func newOttyTab(dir, command string) error {
 
 func showHerdr(host string) error {
 	if host == "" {
-		return showOttyRunning(regexp.MustCompile(`^(\S*/)?herdr$`), "herdr")
+		return showRunning(regexp.MustCompile(`^(\S*/)?herdr$`), "herdr")
 	}
 	h := regexp.QuoteMeta(host)
-	return showOttyRunning(regexp.MustCompile(`^ssh .*-t `+h+`\b|^ssh `+h+`$|^herdr --remote `+h+`\b`),
+	return showRunning(regexp.MustCompile(`^ssh .*-t `+h+`\b|^ssh `+h+`$|^herdr --remote `+h+`\b`),
 		"ssh -t "+host+" "+quote(`PATH="$HOME/.local/bin:$PATH" herdr`))
 }
 
-func runningOn(home, id string) (tty string, running bool) {
+func runningOn(home, id string) (pid, tty string) {
 	paths, _ := filepath.Glob(filepath.Join(filepath.Dir(projectsDir(home)), "sessions", "*.json"))
 	for _, path := range paths {
 		var s struct {
@@ -151,10 +174,11 @@ func runningOn(home, id string) (tty string, running bool) {
 		if readJSON(path, &s) != nil || !strings.HasPrefix(s.SessionID, id) || syscall.Kill(s.Pid, 0) != nil {
 			continue
 		}
-		out, _ := exec.Command("ps", "-p", strconv.Itoa(s.Pid), "-o", "tty=").Output()
-		return strings.TrimSpace(string(out)), true
+		pid = strconv.Itoa(s.Pid)
+		out, _ := exec.Command("ps", "-p", pid, "-o", "tty=").Output()
+		return pid, strings.TrimSpace(string(out))
 	}
-	return "", false
+	return "", ""
 }
 
 type located struct{ ID, Cwd string }
@@ -238,14 +262,17 @@ func find(home, id string, hosts []string) (place, error) {
 			return inHerdr("", pane, "this machine"), nil
 		}
 	}
+	if pid, tty := runningOn(home, id); pid != "" {
+		if block := screenOf(pid).rex; block != "" {
+			return place{"open in Rex", func() error { return showRex(block) }}, nil
+		}
+		return place{"already open on this machine, terminal " + tty + "; switch to it by hand", nil}, nil
+	}
 	s, err := locate(home, id)
 	if err != nil {
 		return place{}, err
 	}
 	if s.ID != "" {
-		if tty, running := runningOn(home, s.ID); running {
-			return place{"already open on this machine, terminal " + tty + "; switch to it by hand", nil}, nil
-		}
 		command := "claude --resume " + s.ID
 		if has("otty") {
 			return place{"closed; resume in a new Otty tab in " + s.Cwd, func() error { return newOttyTab(s.Cwd, command) }}, nil
