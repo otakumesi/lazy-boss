@@ -130,9 +130,11 @@ func openInOtty(command string) error {
 	return run("otty", "tab", "new", "--command", inShell(command))
 }
 
+func inHerdr(env string) bool { return strings.Contains(env, " HERDR_ENV=") }
+
 func terminalIn(env string) *terminalApp {
 	env += " "
-	if strings.Contains(env, " HERDR_ENV=") {
+	if inHerdr(env) {
 		return nil
 	}
 	for i, app := range terminalApps {

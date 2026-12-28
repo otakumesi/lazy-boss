@@ -12,7 +12,7 @@ You don't need a whole software factory. You just want an easier life.
 
 Claude makes the routine decisions and stops only when it needs you. You can see the questions from all your sessions in one list, each with options and a drafted reply. It never answers for you.
 
-**To jump straight to a session on a server, you need [herdr](https://herdr.dev)**, a terminal multiplexer for coding agents. On your Mac, herdr or any of these terminal apps does the same: Terminal, iTerm2, Ghostty or Otty. Without them you get a command to run instead. Everything else works without them.
+**[herdr](https://herdr.dev) is recommended for jumping between sessions.** It is a terminal multiplexer for coding agents, and with it jumping works the same way in any terminal, on your Mac and on servers. Without herdr, you can jump on your Mac in Otty, Terminal, iTerm2 or Ghostty, but only Otty has had much testing. Everything else works without any of these.
 
 The plugin is for Claude Code. If you use another agent, or don't want a plugin, you can [copy the instructions](#-without-the-plugin) and get part of it: your agent makes routine decisions and reports them, and asks with options and a draft reply. Collecting questions, jumping to sessions and notifications need the plugin.
 
@@ -69,8 +69,8 @@ Edit the list of things to ask about first as you like. The instructions are in 
 | --- | --- |
 | Claude Code, on a Mac | Everything. Built and tested with 2.1.358 |
 | `ssh <host>` without typing a password | Collecting from a server. The server can be Linux or Mac. Install the plugin there too if you want "Your call" and "Bring me options" on the server; what Claude must ask first and the language are copied from your Mac |
-| [herdr](https://herdr.dev), optional | Jumping straight to a session in herdr, on this Mac or on a server. Without it on the server, you get the `ssh` command to run instead. Tested with 0.7.3 and 0.8.0 |
-| Terminal, iTerm2, Ghostty or Otty | Jumping straight to an open tab on this Mac, and resuming a closed session in the terminal you used last. For the first three, macOS may ask once whether to allow control of the app. In any other terminal, you get the command, or the name of the terminal to switch to. Notifications come from Otty if it is open, otherwise from Script Editor. Tested with Terminal 2.15, iTerm2 3.7.11, Ghostty 1.4.0 and Otty 1.6.5 |
+| [herdr](https://herdr.dev), recommended | Jumping straight to a session, on this Mac or on a server, and resuming closed sessions in a new herdr tab when you ask from herdr. If herdr is in a terminal not listed below, bring that terminal to the front yourself. Without herdr on a server, you get the `ssh` command to run instead. Tested with 0.7.3 and 0.8.0 |
+| Otty, Terminal, iTerm2 or Ghostty | Without herdr: jumping straight to an open tab on this Mac, and resuming a closed session in the terminal you used last. With herdr: bringing it to the front. Otty 1.6.5 is the one in daily use; Terminal 2.15, iTerm2 3.7.11 and Ghostty 1.4.0 have only had a quick check. For those three, macOS may ask once whether to allow control of the app. Notifications come from Otty if it is open, otherwise from Script Editor |
 
 Collecting questions, draft replies, the list of choices and notifications need none of these apps.
 

@@ -4,13 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
-	"time"
 )
 
 var (
@@ -76,12 +76,16 @@ func showRunning(command *regexp.Regexp, otherwise string) error {
 			continue
 		}
 		e := environment(fields[0])
-		if at := lastInput(fields[1]); at > used && terminalIn(e) != nil {
+		if at := lastInput(fields[1]); at > used && !inHerdr(e) {
 			env, tty, used = e, fields[1], at
 		}
 	}
+	if app := terminalIn(env); app != nil {
+		return app.show(tty, env)
+	}
 	if tty != "" {
-		return terminalIn(env).show(tty, env)
+		fmt.Printf("selected in herdr, on terminal %s; if it is not in front, switch to it by hand\n", tty)
+		return nil
 	}
 	if app := lastUsedTerminal(); app != nil {
 		return app.open(otherwise)
@@ -157,7 +161,11 @@ func read(home, id string, hosts []string) (string, error) {
 }
 
 func resumeInHerdr(host string, s located) error {
-	if _, err := ssh(host, "timeout 10 test -d "+quote(s.Cwd), nil); err != nil {
+	if host == "" {
+		if _, err := os.Stat(s.Cwd); err != nil {
+			return err
+		}
+	} else if _, err := ssh(host, "timeout 10 test -d "+quote(s.Cwd), nil); err != nil {
 		return fmt.Errorf("%s cannot see the working folder %s", host, s.Cwd)
 	}
 	created, err := herdr(host, "tab", "create", "--cwd", s.Cwd, "--focus")
@@ -168,18 +176,12 @@ func resumeInHerdr(host string, s located) error {
 	if pane == nil {
 		return fmt.Errorf("herdr did not report the new pane: %s", created)
 	}
-	for range 5 {
-		_, err = herdr(host, "agent", "start", s.ID[:8], "--kind", "claude", "--pane", string(pane[1]), "--", "--resume", s.ID)
-		if err == nil || !strings.Contains(err.Error(), "agent_pane_busy") {
-			break
-		}
-		time.Sleep(time.Second)
-	}
+	_, err = herdr(host, "pane", "run", string(pane[1]), "claude --resume "+s.ID)
 	return errors.Join(err, showHerdr(host))
 }
 
 func find(home, id string, hosts []string) (place, error) {
-	inHerdr := func(host, pane, name string) place {
+	herdrPlace := func(host, pane, name string) place {
 		return place{"open in herdr on " + name, func() error {
 			if _, err := herdr(host, "agent", "focus", pane); err != nil {
 				return err
@@ -189,7 +191,7 @@ func find(home, id string, hosts []string) (place, error) {
 	}
 	if has("herdr") {
 		if pane := herdrPane("", id); pane != "" {
-			return inHerdr("", pane, "this machine"), nil
+			return herdrPlace("", pane, "this machine"), nil
 		}
 	}
 	if pid, tty := runningOn(home, id); pid != "" {
@@ -204,6 +206,9 @@ func find(home, id string, hosts []string) (place, error) {
 		return place{}, err
 	}
 	if s.ID != "" {
+		if inHerdr(" "+strings.Join(os.Environ(), " ")) && has("herdr") {
+			return place{"closed; resume in a new herdr tab in " + s.Cwd, func() error { return resumeInHerdr("", s) }}, nil
+		}
 		command := "cd " + quote(s.Cwd) + " && claude --resume " + s.ID
 		if app := lastUsedTerminal(); app != nil {
 			return place{"closed; resume in " + app.name + " in " + s.Cwd, func() error { return app.open(command) }}, nil
@@ -213,7 +218,7 @@ func find(home, id string, hosts []string) (place, error) {
 	var problems error
 	for _, host := range hosts {
 		if pane := herdrPane(host, id); pane != "" {
-			return inHerdr(host, pane, host), nil
+			return herdrPlace(host, pane, host), nil
 		}
 		out, err := ssh(host, remoteBinary+" locate "+id, nil)
 		if err == nil {
