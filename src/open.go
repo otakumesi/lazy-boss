@@ -151,7 +151,7 @@ func read(home, id string, hosts []string) (string, error) {
 	}
 	problems := fmt.Errorf("no session starts with %s", id)
 	for _, host := range hosts {
-		out, err := ssh(host, remoteBinary+" read "+id, nil)
+		out, err := runHelper(host, "read "+id, nil)
 		if err == nil {
 			return string(out), nil
 		}
@@ -220,7 +220,7 @@ func find(home, id string, hosts []string) (place, error) {
 		if pane := herdrPane(host, id); pane != "" {
 			return herdrPlace(host, pane, host), nil
 		}
-		out, err := ssh(host, remoteBinary+" locate "+id, nil)
+		out, err := runHelper(host, "locate "+id, nil)
 		if err == nil {
 			err = json.Unmarshal(out, &s)
 		}
