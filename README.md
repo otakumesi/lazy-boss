@@ -70,8 +70,7 @@ Edit the list of things to ask about first as you like. The instructions are in 
 | Claude Code, on a Mac | Everything. Built and tested with 2.1.358 |
 | `ssh <host>` without typing a password | Collecting from a server. The server can be Linux or Mac. Install the plugin there too if you want "Your call" and "Bring me options" on the server; what Claude must ask first and the language are copied from your Mac |
 | [herdr](https://herdr.dev), optional | Jumping straight to a session in herdr, on this Mac or on a server. Without it on the server, you get the `ssh` command to run instead. Tested with 0.7.3 and 0.8.0 |
-| Terminal, iTerm2 or Ghostty, optional | Jumping straight to an open tab in that app on this Mac. macOS may ask once whether to allow control of the app. Tested with Terminal 2.15, iTerm2 3.7.11 and Ghostty 1.4.0 |
-| Otty, a Mac terminal app, optional | Jumping straight to an open tab in Otty on this Mac, and resuming a closed session in a new tab. Without it, you get the command that resumes a closed session, and notifications come from Script Editor. Tested with 1.6.5 |
+| Terminal, iTerm2, Ghostty or Otty | Jumping straight to an open tab on this Mac, and resuming a closed session in the terminal you used last. For the first three, macOS may ask once whether to allow control of the app. In any other terminal, you get the command, or the name of the terminal to switch to. Notifications come from Otty if it is open, otherwise from Script Editor. Tested with Terminal 2.15, iTerm2 3.7.11, Ghostty 1.4.0 and Otty 1.6.5 |
 
 Collecting questions, draft replies, the list of choices and notifications need none of these apps.
 

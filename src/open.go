@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -16,7 +15,6 @@ import (
 
 var (
 	sessionID = regexp.MustCompile(`^[0-9a-f]{8}[0-9a-f-]*$`)
-	ottyPane  = regexp.MustCompile(`\bOTTY_PANE_ID=(\S+)`)
 	paneID    = regexp.MustCompile(`"pane_id": ?"([^"]+)"`)
 )
 
@@ -65,89 +63,31 @@ func herdrPane(host, id string) string {
 	return ""
 }
 
-func ottyPanes() map[string]string {
-	panes := map[string]string{}
-	if !has("otty") {
-		return panes
-	}
-	out, _ := exec.Command("otty", "pane", "list", "--json").Output()
-	var list struct {
-		Data []struct {
-			ID      string
-			Session string `json:"agent_session_id"`
-		}
-	}
-	json.Unmarshal(out, &list)
-	for _, p := range list.Data {
-		panes[p.ID] = p.Session
-	}
-	return panes
-}
-
-func showOtty(pane string) error { return run("open", "otty://pane/"+pane) }
-
-func lastInput(tty string) float64 {
-	out, _ := exec.Command("stat", "-f", "%Fa", "/dev/"+tty).Output()
-	seconds, _ := strconv.ParseFloat(strings.TrimSpace(string(out)), 64)
-	return seconds
-}
-
-func environment(pid string) string {
-	out, _ := exec.Command("ps", "-Eww", "-p", pid, "-o", "command=").Output()
-	return strings.TrimSpace(string(out))
-}
-
 func showRunning(command *regexp.Regexp, otherwise string) error {
-	alive := ottyPanes()
 	out, err := output(exec.Command("ps", "-axo", "pid=,tty=,command="))
 	if err != nil {
 		return err
 	}
-	var show func() error
+	var env, tty string
 	used := 0.0
 	for _, line := range strings.Split(string(out), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) < 3 || !strings.HasPrefix(fields[1], "ttys") || !command.MatchString(strings.Join(fields[2:], " ")) {
 			continue
 		}
-		tty := fields[1]
-		at := lastInput(tty)
-		if at <= used {
-			continue
-		}
-		env := environment(fields[0])
-		if app := terminalIn(env); app != nil {
-			show, used = func() error { return app.show(tty) }, at
-		} else if m := ottyPane.FindStringSubmatch(env); m != nil {
-			pane := "p_" + m[1]
-			if _, ok := alive[pane]; ok {
-				show, used = func() error { return showOtty(pane) }, at
-			}
+		e := environment(fields[0])
+		if at := lastInput(fields[1]); at > used && terminalIn(e) != nil {
+			env, tty, used = e, fields[1], at
 		}
 	}
-	if show != nil {
-		return show()
+	if tty != "" {
+		return terminalIn(env).show(tty, env)
 	}
-	if has("otty") {
-		return newOttyTab("", otherwise)
+	if app := lastUsedTerminal(); app != nil {
+		return app.open(otherwise)
 	}
 	fmt.Println("selected in herdr; switch to the terminal showing it:", otherwise)
 	return nil
-}
-
-func newOttyTab(dir, command string) error {
-	shell := os.Getenv("SHELL")
-	if shell == "" {
-		shell = "/bin/zsh"
-	}
-	args := []string{"tab", "new", "--command", shell + " -ic " + quote(command)}
-	if dir != "" {
-		args = append(args, "--cwd", dir)
-	}
-	if err := run("open", "-b", "io.appmakes.otty"); err != nil {
-		return err
-	}
-	return run("otty", args...)
 }
 
 func showHerdr(host string) error {
@@ -239,11 +179,6 @@ func resumeInHerdr(host string, s located) error {
 }
 
 func find(home, id string, hosts []string) (place, error) {
-	for pane, session := range ottyPanes() {
-		if strings.HasPrefix(session, id) {
-			return place{"open in Otty", func() error { return showOtty(pane) }}, nil
-		}
-	}
 	inHerdr := func(host, pane, name string) place {
 		return place{"open in herdr on " + name, func() error {
 			if _, err := herdr(host, "agent", "focus", pane); err != nil {
@@ -258,8 +193,9 @@ func find(home, id string, hosts []string) (place, error) {
 		}
 	}
 	if pid, tty := runningOn(home, id); pid != "" {
-		if app := terminalIn(environment(pid)); app != nil {
-			return place{"open in " + app.name, func() error { return app.show(tty) }}, nil
+		env := environment(pid)
+		if app := terminalIn(env); app != nil {
+			return place{"open in " + app.name, func() error { return app.show(tty, env) }}, nil
 		}
 		return place{"already open on this machine, terminal " + tty + "; switch to it by hand", nil}, nil
 	}
@@ -268,11 +204,11 @@ func find(home, id string, hosts []string) (place, error) {
 		return place{}, err
 	}
 	if s.ID != "" {
-		command := "claude --resume " + s.ID
-		if has("otty") {
-			return place{"closed; resume in a new Otty tab in " + s.Cwd, func() error { return newOttyTab(s.Cwd, command) }}, nil
+		command := "cd " + quote(s.Cwd) + " && claude --resume " + s.ID
+		if app := lastUsedTerminal(); app != nil {
+			return place{"closed; resume in " + app.name + " in " + s.Cwd, func() error { return app.open(command) }}, nil
 		}
-		return place{"closed; run: cd " + quote(s.Cwd) + " && " + command, nil}, nil
+		return place{"closed; run: " + command, nil}, nil
 	}
 	var problems error
 	for _, host := range hosts {
