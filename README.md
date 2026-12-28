@@ -18,7 +18,7 @@ The plugin is for Claude Code. If you use another agent, or don't want a plugin,
 
 1. **"Your call."** Fewer questions. Claude goes ahead with the option it recommends, and at the end lists every choice it made: where, the options, what it chose and why. Press Tab to load that list into your prompt box, with an arrow (→) after each choice, and write after the arrow only where you want a change.
 2. **"Bring me options."** Easy to answer. Anything left to you comes with options, a recommendation, the numbers that matter (such as cost or time), and a draft reply in your prompt box. Fill in the `{{blanks}}` and press Enter.
-3. **"Wake me if you need me."** All in one place. Ask "what is waiting for me?" in any session to see the questions from all of them, on this Mac and on your ssh servers. "Open the session about X" takes you there. You can also get a notification once you stop typing for a while.
+3. **"Wake me if you need me."** All in one place. Ask "what is waiting for me?" in any session to see the questions from all of them, on this Mac and on your ssh servers, even in sessions you have closed. "Open the session about X" takes you there. You can also get a notification once you stop typing for a while.
 
 The first two are on **in every session** as soon as you install the plugin. Unless you change the list, Claude always asks before:
 
