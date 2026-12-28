@@ -42,6 +42,17 @@ end run`},
 		end repeat
 	end tell
 end run`},
+	{"Ghostty", "ghostty", `on run argv
+	tell application id "com.mitchellh.ghostty"
+		repeat with t in terminals
+			if tty of t is item 1 of argv then
+				focus t
+				activate
+				return "shown"
+			end if
+		end repeat
+	end tell
+end run`},
 }
 
 func terminalIn(env string) *terminalApp {
