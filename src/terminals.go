@@ -36,11 +36,11 @@ var terminalApps = []terminalApp{
 end run`).show, script(`on run argv
 	tell application id "com.googlecode.iterm2"
 		activate
-		if (count of windows) is 0 then
-			create window with default profile command (item 1 of argv)
-		else
-			tell current window to create tab with default profile command (item 1 of argv)
-		end if
+		set opened to missing value
+		try
+			tell current window to set opened to (create tab with default profile command (item 1 of argv))
+		end try
+		if opened is missing value then create window with default profile command (item 1 of argv)
 	end tell
 	return "done"
 end run`).open},
