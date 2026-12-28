@@ -1,0 +1,11 @@
+{
+  "name": "lazy-boss",
+  "version": "0.2.0",
+  "description": "Semi-autonomous Claude Code for lazy people. Claude decides what it can, stops only for what it must not do alone, and brings the questions from all your sessions to you, each with a draft reply.",
+  "author": {
+    "name": "Takuro Niitsuma"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/otakumesi/lazy-boss",
+  "types": "./types/index.d.ts"
+}

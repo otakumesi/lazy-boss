@@ -1,0 +1,20 @@
+---
+name: init
+description: Sets up lazy-boss - where it collects waiting sessions from (local or ssh), notifications, what Claude must never do without asking, and the language. Use when the user wants to set lazy-boss up or change any of these.
+---
+
+Talk in the user's language. For a later change, do only the part it concerns.
+
+1. **Look.** Check which of `otty` and `herdr` are installed. Read the `Host` names, without wildcards, from `~/.ssh/config` and the files it includes. Read `~/.claude/lazy-boss/config.json` if it is there. Connect to nothing yet.
+2. **Ask once**, all four together with AskUserQuestion, marking what is set now:
+   - **Where to collect from**: local (this Mac only), or local + ssh? For ssh, let them pick from the hosts you found; leave out code-hosting ones such as github.com. Say that choosing a host copies a small helper program to `~/.claude/lazy-boss/` there, and that session titles and questions are read over ssh.
+   - **"Your call", except for what** (pick any): Claude goes ahead with what it recommends, except for these. Offer: deleting or overwriting what cannot be restored; sending anything outside this computer (push, publish, message); spending (paid services, costly runs); changing this computer (installing software, system settings). Recommend the first three. Say that they can write their own, or "everything" to be asked about every choice.
+   - **Notifications**: on or off? On means one macOS notification after 30 minutes without typing in any session, and at most one every 3 hours while typing.
+   - **Language** of the drafts and notifications: follow what they write in (recommended), English, or Japanese.
+3. **Apply.**
+   - `lazy-boss server add <host>` for each chosen host. It needs a login that works without a password prompt; if it fails, show the error and carry on without that host. Tell the user to install the plugin on that host too, since asking and deciding happen where the session runs.
+   - `lazy-boss ask-first "<thing>" "<thing>"` with every thing they picked or wrote, `lazy-boss ask-first default` for exactly the recommended three or none, or `lazy-boss ask-first everything`. It takes effect in new sessions.
+   - `lazy-boss language auto`, `en` or `ja`.
+   - If notifications are on, `lazy-boss notify on`, then `lazy-boss notify test`, and ask whether it appeared. If it did not: System Settings > Notifications must allow Otty, or Script Editor when Otty is not in use, and Otty also needs `notification-foreground = "always"` to show it while in front.
+4. **Finish.** Run `lazy-boss setup-done`, so `list` stops suggesting it.
+5. **Report** with the `lazy-boss:status` skill. For waits that look abandoned, ask which are on hold and which need no reply any more, and record them. Close by telling the user they can ask "what is waiting for me?" (返事待ちは？) in any session, and change these choices with `/lazy-boss:init`.

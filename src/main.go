@@ -1,0 +1,187 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+)
+
+const usage = `usage:
+  lazy-boss list                    questions waiting for a reply, oldest first
+  lazy-boss read ID                 the end of that session's conversation
+  lazy-boss open [-n] ID            go to that session (-n: only say where it is)
+  lazy-boss hold NAME REASON        hide a project folder name or a session ID until unhold
+  lazy-boss unhold NAME
+  lazy-boss done ID                 hide the current question of a session
+  lazy-boss server add|remove HOST  also collect from an ssh host
+  lazy-boss ask-first THING...      what Claude must never do without asking ("default", or "everything")
+  lazy-boss language auto|en|ja     auto follows the language you write in
+  lazy-boss setup-done              stop suggesting the setup
+  lazy-boss notify on|off|test      macOS notifications, checked every 15 minutes`
+
+var spaces = regexp.MustCompile(`[\s\x{3000}]+`)
+
+func shorten(s string, runes int) string {
+	r := []rune(strings.TrimSpace(spaces.ReplaceAllString(s, " ")))
+	return string(r[:min(len(r), runes)])
+}
+
+func (q question) name() string {
+	if q.Title != "" {
+		return q.Title
+	}
+	return q.Project
+}
+
+func list(home string, now time.Time) error {
+	c, err := readConfig(home)
+	if err != nil {
+		return err
+	}
+	if !c.SetUp {
+		fmt.Println("not set up: showing this machine only; /lazy-boss:init sets where to collect from, notifications, what Claude must ask first, and the language")
+	}
+	sum, failed := scanAll(home, c.Servers)
+	open, held := c.split(sum.Questions)
+	slices.SortFunc(open, func(a, b question) int { return a.Asked.Compare(b.Asked) })
+	fmt.Printf("waiting: %d\n", len(open))
+	for _, q := range open {
+		host := q.Host
+		if host == "" {
+			host = "this machine"
+		}
+		fmt.Printf("\n%s  %s  [%s, %s]  asked %s (%s ago)\n  %s\n", q.ID[:min(8, len(q.ID))], q.name(), q.Project, host,
+			q.Asked.Local().Format("2006-01-02 15:04 MST"), english.waited(now.Sub(q.Asked)), shorten(q.Ask, 300))
+	}
+	for _, name := range slices.Sorted(maps.Keys(held)) {
+		fmt.Printf("\non hold: %s: %s (%d)\n", name, c.Hold[name], len(held[name]))
+	}
+	for _, name := range slices.Sorted(maps.Keys(failed)) {
+		fmt.Printf("\nnot fully checked: %s: %v\n", name, failed[name])
+	}
+	return nil
+}
+
+func change(home string, edit func(*config)) error {
+	c, err := readConfig(home)
+	if err != nil {
+		return err
+	}
+	edit(&c)
+	return c.save(home)
+}
+
+func command(args []string) error {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	now := time.Now()
+	is := func(n int, words ...string) bool { return len(args) == n && slices.Equal(args[:len(words)], words) }
+	switch {
+	case is(1, "version"):
+		fmt.Println(version)
+		return nil
+	case is(1, "scan"):
+		sum, err := scan(home)
+		return errors.Join(encode(sum), err)
+	case is(2, "locate"):
+		s, err := locate(home, args[1])
+		if err != nil {
+			return err
+		}
+		return encode(s)
+	case is(1, "digest"):
+		return digest(home, now)
+	case is(1, "list"):
+		return errors.Join(refreshNotifier(home), list(home, now))
+	case is(2, "read"):
+		if !sessionID.MatchString(args[1]) {
+			return errors.New("give at least the first 8 characters of the session ID")
+		}
+		c, err := readConfig(home)
+		if err != nil {
+			return err
+		}
+		text, err := read(home, args[1], c.Servers)
+		if err == nil {
+			fmt.Println(text)
+		}
+		return err
+	case is(2, "open"), is(3, "open", "-n"):
+		id := args[len(args)-1]
+		if !sessionID.MatchString(id) {
+			return errors.New("give at least the first 8 characters of the session ID")
+		}
+		c, err := readConfig(home)
+		if err != nil {
+			return err
+		}
+		p, err := find(home, id, c.Servers)
+		if err != nil {
+			return err
+		}
+		fmt.Println(p.where)
+		if p.move == nil || len(args) == 3 {
+			return nil
+		}
+		return p.move()
+	case is(1, "setup-done"):
+		return change(home, func(c *config) { c.SetUp = true })
+	case is(3, "hold"):
+		return change(home, func(c *config) { c.Hold[args[1]] = args[2] })
+	case is(2, "unhold"):
+		return change(home, func(c *config) { delete(c.Hold, args[1]) })
+	case is(2, "done"):
+		if !sessionID.MatchString(args[1]) {
+			return errors.New("give at least the first 8 characters of the session ID")
+		}
+		return change(home, func(c *config) { c.Done[args[1]] = now })
+	case is(3, "server", "add"):
+		host := args[2]
+		if !hostName.MatchString(host) {
+			return fmt.Errorf("not a host name: %q", host)
+		}
+		if err := install(host); err != nil {
+			return err
+		}
+		return change(home, func(c *config) {
+			if !slices.Contains(c.Servers, host) {
+				c.Servers = append(c.Servers, host)
+			}
+		})
+	case is(3, "server", "remove"):
+		return change(home, func(c *config) {
+			c.Servers = slices.DeleteFunc(c.Servers, func(h string) bool { return h == args[2] })
+		})
+	case is(2, "notify", "on"):
+		return notifyOn(home)
+	case is(2, "notify", "off"):
+		return notifyOff(home)
+	case is(2, "notify", "test"):
+		c, err := readConfig(home)
+		if err != nil {
+			return err
+		}
+		return show("lazy-boss", c.wording().test)
+	case is(2, "language") && slices.Contains([]string{"auto", "en", "ja"}, args[1]):
+		return change(home, func(c *config) { c.Language = strings.TrimPrefix(args[1], "auto") })
+	case is(2, "ask-first", "default"):
+		return change(home, func(c *config) { c.AskFirst = nil })
+	case len(args) > 1 && args[0] == "ask-first":
+		return change(home, func(c *config) { c.AskFirst = args[1:] })
+	}
+	return errors.New(usage)
+}
+
+func main() {
+	if err := command(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}

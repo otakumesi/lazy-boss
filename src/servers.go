@@ -1,0 +1,124 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+)
+
+const version = "0.2.0"
+
+const remoteBinary = ".claude/" + plugin + "/" + plugin + "-" + version
+
+var hostName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.@-]*$`)
+
+func quote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
+func ssh(host, command string, stdin []byte) ([]byte, error) {
+	cmd := exec.Command("ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", host, command)
+	cmd.Stdin = bytes.NewReader(stdin)
+	return output(cmd)
+}
+
+func output(cmd *exec.Cmd) ([]byte, error) {
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		err = fmt.Errorf("%s: %w %s", filepath.Base(cmd.Path), err, strings.TrimSpace(stderr.String()))
+	}
+	return out, err
+}
+
+func binaryFor(uname string) (string, error) {
+	fields := strings.Fields(uname)
+	arch := map[string]string{"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}
+	if len(fields) != 2 || arch[fields[1]] == "" || fields[0] != "Linux" && fields[0] != "Darwin" {
+		return "", fmt.Errorf("unsupported system: %q", uname)
+	}
+	self, err := executable()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(filepath.Dir(self), plugin+"-"+strings.ToLower(fields[0])+"-"+arch[fields[1]]), nil
+}
+
+func executable() (string, error) {
+	self, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return filepath.EvalSymlinks(self)
+}
+
+func install(host string) error {
+	uname, err := ssh(host, "uname -sm", nil)
+	if err != nil {
+		return err
+	}
+	path, err := binaryFor(string(uname))
+	if err != nil {
+		return err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	dir := filepath.Dir(remoteBinary)
+	_, err = ssh(host, fmt.Sprintf("mkdir -p %s && cat > %s.new && chmod 755 %[2]s.new && rm -f %[1]s/%[3]s-[0-9]*[0-9] && mv %[2]s.new %[2]s",
+		dir, remoteBinary, plugin), data)
+	return err
+}
+
+func scanServer(host string) (sum summary, err error) {
+	const command = remoteBinary + " scan"
+	out, err := ssh(host, command, nil)
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == 127 {
+		if err = install(host); err != nil {
+			return sum, fmt.Errorf("could not update the helper: %w", err)
+		}
+		out, err = ssh(host, command, nil)
+	}
+	if len(out) > 0 {
+		err = errors.Join(err, json.Unmarshal(out, &sum))
+	}
+	for i := range sum.Questions {
+		sum.Questions[i].Host = host
+	}
+	return
+}
+
+func scanAll(home string, hosts []string) (sum summary, failed map[string]error) {
+	failed = map[string]error{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	merge := func(name string, part summary, err error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if err != nil {
+			failed[name] = err
+		}
+		sum.Questions = append(sum.Questions, part.Questions...)
+		if part.LastInput.After(sum.LastInput) {
+			sum.LastInput = part.LastInput
+		}
+	}
+	for _, host := range hosts {
+		wg.Go(func() {
+			part, err := scanServer(host)
+			merge(host, part, err)
+		})
+	}
+	part, err := scan(home)
+	merge("this machine", part, err)
+	wg.Wait()
+	return
+}

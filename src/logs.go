@@ -1,0 +1,222 @@
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const plugin = "lazy-boss"
+
+var notTyped = []string{"<task-notification", "<local-command", "<system-reminder", "<bash-", "<command-name>",
+	"<command-message>", "Base directory for this skill", "Caveat:", "[Request interrupted"}
+
+type object = map[string]any
+
+type question struct {
+	Asked                         time.Time
+	Host, ID, Project, Title, Ask string
+}
+
+type summary struct {
+	LastInput time.Time
+	Questions []question
+}
+
+type session struct {
+	cwd, title, renamed, lastInput string
+	asked, ask                     string
+	reporting                      bool
+	dialogs                        map[string]bool
+	recent                         []string
+}
+
+func str(o object, key string) string { s, _ := o[key].(string); return s }
+func sub(o object, key string) object { m, _ := o[key].(object); return m }
+func flag(o object, key string) bool  { b, _ := o[key].(bool); return b }
+
+func objects(v any) (list []object) {
+	items, _ := v.([]any)
+	for _, item := range items {
+		if o, ok := item.(object); ok {
+			list = append(list, o)
+		}
+	}
+	return
+}
+
+func plain(content any) string {
+	if s, ok := content.(string); ok {
+		return s
+	}
+	var texts []string
+	for _, o := range objects(content) {
+		if str(o, "type") == "text" {
+			texts = append(texts, str(o, "text"))
+		}
+	}
+	return strings.Join(texts, "\n")
+}
+
+func typed(text string) bool {
+	for _, prefix := range notTyped {
+		if strings.HasPrefix(text, prefix) {
+			return false
+		}
+	}
+	return text != ""
+}
+
+const recentKept = 6
+
+func (s *session) keep(who, at, text string) {
+	if text = strings.TrimSpace(text); text == "" {
+		return
+	}
+	s.recent = append(s.recent, "## "+who+" "+at+"\n\n"+text[tailStart(text, 3000):])
+	s.recent = s.recent[max(0, len(s.recent)-recentKept):]
+}
+
+func (s *session) answered() { s.asked, s.ask, s.reporting = "", "", false }
+
+func (s *session) said(at, ask string) {
+	if ask != "" && !s.reporting {
+		s.asked, s.ask = at, ask
+	}
+}
+
+func (s *session) add(line []byte) {
+	var o object
+	if json.Unmarshal(line, &o) != nil {
+		return
+	}
+	if t := str(o, "aiTitle"); t != "" {
+		s.title = t
+	}
+	if t := str(o, "customTitle"); t != "" {
+		s.renamed = t
+	}
+	if s.cwd == "" {
+		s.cwd = str(o, "cwd")
+	}
+	if flag(o, "isSidechain") || flag(o, "isMeta") || flag(o, "isCompactSummary") {
+		return
+	}
+	at, content := str(o, "timestamp"), sub(o, "message")["content"]
+	attachment := sub(o, "attachment")
+	origin := str(sub(o, "origin"), "kind")
+	if origin == "" {
+		origin = str(sub(attachment, "origin"), "kind")
+	}
+	if origin == "human" {
+		s.lastInput = max(s.lastInput, at)
+	}
+	switch str(o, "type") {
+	case "assistant":
+		text := plain(content)
+		ask := askIn(text)
+		for _, block := range objects(content) {
+			if str(block, "type") != "tool_use" {
+				continue
+			}
+			input := sub(block, "input")
+			switch str(block, "name") {
+			case "Skill":
+				s.reporting = s.reporting || strings.HasPrefix(str(input, "skill"), plugin+":")
+			case "AskUserQuestion":
+				s.dialogs[str(block, "id")] = true
+				var questions []string
+				for _, q := range objects(input["questions"]) {
+					questions = append(questions, str(q, "question"))
+				}
+				ask = strings.Join(questions, " / ")
+				text += "\n" + ask
+			}
+		}
+		s.said(at, ask)
+		s.keep("claude", at, text)
+	case "user":
+		text := strings.TrimSpace(plain(content))
+		if strings.Contains(text, "<command-name>/"+plugin+":") {
+			s.reporting = true
+			return
+		}
+		dialog := false
+		for _, block := range objects(content) {
+			dialog = dialog || s.dialogs[str(block, "tool_use_id")]
+		}
+		if dialog || typed(text) && (origin == "" || origin == "human") {
+			s.answered()
+			s.keep("user", at, text)
+		}
+	case "attachment":
+		if str(attachment, "type") == "queued_command" && origin == "human" {
+			s.answered()
+			s.keep("user", at, plain(attachment["prompt"]))
+		}
+	}
+}
+
+func readLog(path string) (*session, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	s := &session{dialogs: map[string]bool{}}
+	r := bufio.NewReaderSize(f, 1<<20)
+	for {
+		line, err := r.ReadBytes('\n')
+		s.add(line)
+		if err == io.EOF {
+			return s, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+}
+
+func projectsDir(home string) string {
+	if dir := os.Getenv("CLAUDE_CONFIG_DIR"); dir != "" {
+		return filepath.Join(dir, "projects")
+	}
+	return filepath.Join(home, ".claude", "projects")
+}
+
+func scan(home string) (sum summary, problems error) {
+	paths, err := filepath.Glob(filepath.Join(projectsDir(home), "*", "*.jsonl"))
+	if err != nil {
+		return sum, err
+	}
+	for _, path := range paths {
+		s, err := readLog(path)
+		if err != nil {
+			problems = errors.Join(problems, err)
+			continue
+		}
+		if t, err := time.Parse(time.RFC3339, s.lastInput); err == nil && t.After(sum.LastInput) {
+			sum.LastInput = t
+		}
+		if s.ask == "" {
+			continue
+		}
+		asked, err := time.Parse(time.RFC3339, s.asked)
+		if err != nil {
+			problems = errors.Join(problems, fmt.Errorf("%s: %w", path, err))
+			continue
+		}
+		id, title := strings.TrimSuffix(filepath.Base(path), ".jsonl"), s.title
+		if s.renamed != "" {
+			title = s.renamed
+		}
+		sum.Questions = append(sum.Questions, question{asked, "", id, filepath.Base(s.cwd), title, s.ask})
+	}
+	return sum, problems
+}

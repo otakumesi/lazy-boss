@@ -1,0 +1,14 @@
+{
+  "name": "lazy-boss",
+  "description": "Semi-autonomous Claude Code for lazy people. Claude decides what it can, stops only for what it must not do alone, and brings the questions from all your sessions to you, each with a draft reply.",
+  "owner": {
+    "name": "Takuro Niitsuma"
+  },
+  "plugins": [
+    {
+      "name": "lazy-boss",
+      "source": "./",
+      "description": "Semi-autonomous Claude Code for lazy people. Claude decides what it can, stops only for what it must not do alone, and brings the questions from all your sessions to you, each with a draft reply."
+    }
+  ]
+}
