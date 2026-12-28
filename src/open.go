@@ -116,8 +116,8 @@ func showRunning(command *regexp.Regexp, otherwise string) error {
 			continue
 		}
 		env := environment(fields[0])
-		if inITerm(env) {
-			show, used = func() error { return showITerm(tty) }, at
+		if app := terminalIn(env); app != nil {
+			show, used = func() error { return app.show(tty) }, at
 		} else if m := ottyPane.FindStringSubmatch(env); m != nil {
 			pane := "p_" + m[1]
 			if _, ok := alive[pane]; ok {
@@ -258,8 +258,8 @@ func find(home, id string, hosts []string) (place, error) {
 		}
 	}
 	if pid, tty := runningOn(home, id); pid != "" {
-		if inITerm(environment(pid)) {
-			return place{"open in iTerm2", func() error { return showITerm(tty) }}, nil
+		if app := terminalIn(environment(pid)); app != nil {
+			return place{"open in " + app.name, func() error { return app.show(tty) }}, nil
 		}
 		return place{"already open on this machine, terminal " + tty + "; switch to it by hand", nil}, nil
 	}
