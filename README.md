@@ -71,7 +71,7 @@ Edit the list of things to ask about first as you like. The instructions are in 
 | `ssh <host>` without typing a password | Collecting from a server. The server can be Linux or Mac. Install the plugin there too if you want "Your call" and "Bring me options" on the server; what Claude must ask first and the language are copied from your Mac |
 | [herdr](https://herdr.dev), optional | Jumping straight to a session in herdr, on this Mac or on a server. Without it on the server, you get the `ssh` command to run instead. Tested with 0.7.3 and 0.8.0 |
 | Otty, a Mac terminal app, optional | Jumping straight to a terminal tab on this Mac. Without it, a session that is not in herdr gets you the command that resumes it, and notifications come from Script Editor. Tested with 1.6.5 |
-| Rex, a Mac terminal app, optional | Jumping straight to a tab in Rex on this Mac. If you use several Rex sessions, turn on Remote Control in Rex's settings, under General, so that it can switch between them. Tested with 1.0.2 |
+| Rex, a Mac terminal app, optional | Jumping straight to a tab in Rex on this Mac. Turn on Remote Control in Rex's settings, under General. Without it, Rex comes to the front but you switch tabs by hand |
 
 Collecting questions, draft replies, the list of choices and notifications need none of herdr, Otty and Rex.
 

@@ -72,28 +72,10 @@ func showRex(block string) error {
 	if err := run("open", "-b", rexApp); err != nil {
 		return err
 	}
-	if _, err := rex("focus", "-s", found.Session, block); err != nil {
-		return err
-	}
-	refused := selectInRex(found.Session, found.Block.Window)
-	if refused == nil {
+	if err := selectInRex(found.Session, found.Block.Window); err != nil {
+		fmt.Println("Rex is in front, but its tab was not switched; switch to it by hand.", err)
 		return nil
 	}
-	var all struct {
-		Sessions []struct {
-			ID    string `json:"session_id"`
-			Label string
-		}
-	}
-	if err := rexJSON(&all, "ls"); err != nil {
-		return err
-	}
-	if len(all.Sessions) > 1 {
-		for _, s := range all.Sessions {
-			if s.ID == found.Session {
-				fmt.Printf("Rex is in front; if it shows another session, switch to %q by hand (%v)\n", s.Label, refused)
-			}
-		}
-	}
-	return nil
+	_, err := rex("focus", "-s", found.Session, block)
+	return err
 }
