@@ -8,6 +8,8 @@ English | [日本語](README.ja.md)
 
 > "Your call. Bring me options. Wake me if you need me."
 
+You don't need a whole software factory. You just want an easier life.
+
 Claude makes the routine decisions and stops only when it needs you. You can see the questions from all your sessions in one list, each with options and a drafted reply. It never answers for you.
 
 **To jump straight to a session on a server, you need [herdr](https://herdr.dev)**, a terminal multiplexer for coding agents. On your Mac, herdr or Otty (a terminal app) does the same. Without them you get a command to run instead. Everything else works without either.
