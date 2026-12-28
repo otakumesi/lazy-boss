@@ -152,6 +152,9 @@ func newOttyTab(dir, command string) error {
 	if dir != "" {
 		args = append(args, "--cwd", dir)
 	}
+	if err := run("open", "-b", "io.appmakes.otty"); err != nil {
+		return err
+	}
 	return run("otty", args...)
 }
 
