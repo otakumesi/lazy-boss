@@ -17,4 +17,4 @@ Talk in the user's language. For a later change, do only the part it concerns.
    - `lazy-boss language auto`, `en` or `ja`.
    - If notifications are on, `lazy-boss notify on`, then `lazy-boss notify test`, and ask whether it appeared. If it did not: System Settings > Notifications must allow Otty, or Script Editor when Otty is not in use, and Otty also needs `notification-foreground = "always"` to show it while in front.
 4. **Finish.** Run `lazy-boss setup-done`, so `list` stops suggesting it.
-5. **Report** with the `lazy-boss:status` skill. Close by telling the user they can ask "what is waiting for me?" (返事待ちは？) in any session, and change these choices with `/lazy-boss:init`.
+5. **Report** with the `lazy-boss:status` skill. Close by telling the user they can ask "what is waiting for me?" (返事待ちは？) in any session, and change these choices with `/lazy-boss:init`. If herdr is installed, add that "arrange my sessions" (セッションを整理して) sorts them into herdr spaces by the work they belong to.
