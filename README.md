@@ -85,7 +85,7 @@ Collecting questions, draft replies, the list of choices and notifications need 
 
 ## 🔍 What it reads and writes
 
-- It reads the session logs under `~/.claude/projects`, and finds questions by their wording, in English and Japanese. Claude then checks each one.
+- It reads the session logs under `~/.claude/projects`, and finds questions by their wording, in English and Japanese. Claude then checks each one. Sessions that a script started, such as with `claude -p`, are left out.
 - If you use Codex or the Antigravity CLI (`agy`), it also reads their session logs of the last 30 days, under `~/.codex` and `~/.gemini/antigravity-cli`, on this Mac and on your servers. It changes nothing there, and leaves out sessions that a script or another agent started. Whether one of them is waiting for a permission can be told only in herdr.
 - It checks `~/.claude/sessions` to see which sessions are running.
 - For the line above the prompt, it keeps the titles of waiting sessions in `~/.claude/lazy-boss/waiting.json`, and refreshes them every 5 minutes while Claude works. A session that needs no reply can slip in.

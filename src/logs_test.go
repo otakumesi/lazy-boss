@@ -2,7 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func feed(records ...string) *session {
@@ -47,6 +50,29 @@ func TestWaiting(t *testing.T) {
 	} {
 		if got := feed(c.records...).ask != ""; got != c.want {
 			t.Errorf("%s: got %v, want %v", name, got, c.want)
+		}
+	}
+}
+
+func TestScriptedSessionsAreLeftOut(t *testing.T) {
+	home := codexHome(t)
+	from := func(entrypoint, record string) string {
+		return strings.Replace(record, "{", `{"entrypoint":"`+entrypoint+`",`, 1)
+	}
+	for name, c := range map[string]struct {
+		records []string
+		want    int
+	}{
+		"typed":                 {[]string{from("cli", asks)}, 1},
+		"older log":             {[]string{asks}, 1},
+		"script":                {[]string{from("sdk-cli", asks)}, 0},
+		"script, then taken up": {[]string{from("sdk-cli", asks), from("cli", replies), from("cli", asks)}, 1},
+	} {
+		if err := replaceFile(filepath.Join(home, ".claude", "projects", "p", one+".jsonl"), []byte(strings.Join(c.records, "\n")), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if sum, err := scan(home, time.Now()); err != nil || len(sum.Questions) != c.want {
+			t.Errorf("%s: got %+v, %v", name, sum, err)
 		}
 	}
 }

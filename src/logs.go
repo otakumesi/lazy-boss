@@ -35,6 +35,7 @@ type session struct {
 	cwd, title, renamed, lastInput string
 	asked, ask, ending, spoke      string
 	reporting, busy, unreadable    bool
+	scripted                       bool
 	dialogs                        map[string]bool
 	recent                         []string
 }
@@ -140,6 +141,9 @@ func (s *session) add(line []byte) {
 	}
 	if s.cwd == "" {
 		s.cwd = str(o, "cwd")
+	}
+	if from := str(o, "entrypoint"); from != "" {
+		s.scripted = strings.HasPrefix(from, "sdk-")
 	}
 	if flag(o, "isSidechain") || flag(o, "isMeta") || flag(o, "isCompactSummary") {
 		return
@@ -274,6 +278,9 @@ func scanClaude(home string) (sum summary, problems error) {
 		s, err := readLog(path)
 		if err != nil {
 			problems = errors.Join(problems, err)
+			continue
+		}
+		if s.scripted {
 			continue
 		}
 		id := strings.TrimSuffix(filepath.Base(path), ".jsonl")
