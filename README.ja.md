@@ -71,6 +71,8 @@ Ctrl+G で、返事の下書きを入力欄に入れられます。設定のと�
 - **Codex**：`~/.codex/.env` に `VISUAL=/Users/you/.claude/lazy-boss/draft` を足す
 - **Antigravity**：`~/.gemini/antigravity-cli/settings.json` に `"editor": "/Users/you/.claude/lazy-boss/draft"` を足す
 
+書いたあと、すでに開いているセッションは一度だけ開き直してください。
+
 下書きがないときや、入力欄に何か書いてあるときは、Ctrl+G で `$EDITOR` に決めたエディタが開きます。Claude Code の Mod が入力欄に書き込むときに使う `$.prompt.fill` を、外部エディタの機能で模したものです。アンインストールするときは、この行も消してください。
 
 - **確認する会話の中身は、聞いたエージェントの会社に送られます。** Codex なら OpenAI、Antigravity なら Google です。Claude Code のセッションの会話も含みます。

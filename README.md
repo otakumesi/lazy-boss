@@ -71,6 +71,8 @@ Ctrl+G can put the draft reply into the prompt box. The setup offers to turn thi
 - **Codex**: add `VISUAL=/Users/you/.claude/lazy-boss/draft` to `~/.codex/.env`
 - **Antigravity**: add `"editor": "/Users/you/.claude/lazy-boss/draft"` to `~/.gemini/antigravity-cli/settings.json`
 
+Then close and reopen the sessions that are already open, once.
+
 When there is no draft, or the box is not empty, Ctrl+G opens your `$EDITOR`. This imitates `$.prompt.fill`, which Claude Code mods use to write into the prompt box, through the external editor. Remove the line when you uninstall.
 
 - **The conversations it checks go to the company behind the agent you ask**: OpenAI for Codex, Google for Antigravity. That includes your Claude Code sessions.
