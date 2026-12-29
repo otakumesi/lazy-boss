@@ -11,15 +11,16 @@ Answer in the user's language. Everything goes through the `lazy-boss` command.
 1. Run `lazy-boss list`. If it says `not set up`, end the report with one line telling the user that `/lazy-boss:init` sets where to collect from, notifications, what Claude must ask first, and the language.
 2. The command matches phrases, so verify each row before showing it: read the end of its conversation with `lazy-boss read <first 8 characters>`, one session per call; it also reaches sessions on servers, once `list` or `spaces` has shown them. Drop rows that ask nothing. Where a row asks for an approval or an action, check with read-only commands whether it is still needed. Done when every row is confirmed, dropped, or marked "unverified".
 3. Under `running, no question found`, each `not judged` line is the end of an answer nobody has judged yet. Decide whether the work there cannot go on until the user answers or does something, such as running a push that was blocked. Where the line suggests it might, read the session first. A plain report or an optional follow-up is a no. Record every one with the command printed below it, choosing `yes` or `no`, so it is not judged again; a `yes` belongs under Waiting.
-4. Report, in this order:
-   - **Waiting**: what to decide, the options, what that session recommends, how long it has waited, the session's title and first 8 characters of its ID, and a draft reply
-   - **Contradictions**: where a session's claim and the real files or systems disagree
+4. Settle what does not add up instead of reporting it, such as a session that says it waits for something the real files or systems, or the user's later words, show is already done. Check with read-only commands and `lazy-boss read`, put the session where the facts say it belongs, and record a question that turns out to be settled with `lazy-boss done <ID> "<what settled it, and when>"`. Without such evidence it stays under Waiting, saying what is unverified. A `marked done` line is settled, with a reason or without: leave it as it is and out of the report. Correct only these records; the work itself stays with its session.
+5. Report where things stand after that, in this order:
+   - **Waiting**: what to decide, the options, what that session recommends, how long it has waited, the session's title and first 8 characters of its ID, and a draft reply. Where a session's own words are out of date, give the facts as you found them
    - **Running, not waiting**: one line each from `running, no question found`: the title, the machine, and `busy` (working), `idle`, or `waiting` (a permission or a choice is open on its screen, so it does need the user: put it under Waiting). Leave the section out when there are none
+   - **Corrected**: one line for each record you changed, with why, so the user can object. Leave it out when there are none
    - **On hold**: one line
    - Anything `not fully checked`, such as a server that did not answer
    - **Mixed spaces**, only when there is something new to propose: see "Arrange sessions"
 
-A long wait may be deliberate. Ask only whether to keep it in the list, put it on hold, or drop it because it needs no reply, then record the answer: `lazy-boss hold <project folder or ID> "<reason>"`, or `lazy-boss done <ID>` when no reply is needed any more. `unhold` when the reason is gone.
+A long wait may be deliberate. Ask only whether to keep it in the list, put it on hold, or drop it because it needs no reply, then record the answer: `lazy-boss hold <project folder or ID> "<reason>"`, or `lazy-boss done <ID> "<reason>"` when no reply is needed any more. `unhold` when the reason is gone, and `undone <ID>` when the user says a question marked done is still open.
 
 The user answers in the session that asked. Say so beside each draft, and offer to open the session; approvals and decisions are theirs to type there. When they answer a waiting question here, that session has not heard it: leave its work to it, give their answer back as text to send there, and offer to open it.
 

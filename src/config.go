@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -23,6 +24,7 @@ type config struct {
 	Servers []string             `json:"servers"`
 	Hold    map[string]string    `json:"hold"`
 	Done    map[string]time.Time `json:"done"`
+	DoneWhy map[string]string    `json:"doneWhy,omitempty"`
 
 	SpacesAsked []string `json:"spacesAsked,omitempty"`
 }
@@ -90,19 +92,36 @@ func (c config) askedAbout(id string) bool {
 	return slices.ContainsFunc(c.SpacesAsked, func(asked string) bool { return strings.HasPrefix(id, asked) })
 }
 
-func (c config) finished(q question) bool {
+func (c config) finished(q question) (mark string, done bool) {
 	for id, at := range c.Done {
 		if strings.HasPrefix(q.ID, id) && !q.Asked.After(at) {
-			return true
+			return id, true
 		}
 	}
-	return false
+	return "", false
+}
+
+func (c *config) finish(id, why string, now time.Time) {
+	c.reopen(id)
+	c.Done[id] = now
+	if why != "" {
+		if c.DoneWhy == nil {
+			c.DoneWhy = map[string]string{}
+		}
+		c.DoneWhy[id] = why
+	}
+}
+
+func (c *config) reopen(id string) {
+	same := func(mark string) bool { return strings.HasPrefix(mark, id) || strings.HasPrefix(id, mark) }
+	maps.DeleteFunc(c.Done, func(mark string, _ time.Time) bool { return same(mark) })
+	maps.DeleteFunc(c.DoneWhy, func(mark, _ string) bool { return same(mark) })
 }
 
 func (c config) split(all []question) (open []question, held map[string][]question) {
 	held = map[string][]question{}
 	for _, q := range all {
-		if c.finished(q) {
+		if _, done := c.finished(q); done {
 			continue
 		}
 		if name, _ := c.holding(q); name != "" {

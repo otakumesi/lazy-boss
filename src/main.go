@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -21,7 +22,8 @@ const usage = `usage:
   lazy-boss move ID SPACE           move an open session to a herdr space, by ID or name; an unknown name makes a new one
   lazy-boss hold NAME REASON        hide a project folder name or a session ID until unhold
   lazy-boss unhold NAME
-  lazy-boss done ID                 hide the current question of a session
+  lazy-boss done ID [REASON]        hide the current question of a session until undone
+  lazy-boss undone ID
   lazy-boss server add|remove HOST  also collect from an ssh host
   lazy-boss judged ID yes|no TIME   whether the answer that ended at TIME needs the user, as list offers it
   lazy-boss judge haiku|sonnet      which model checks an answer with no clear question
@@ -83,6 +85,11 @@ func list(home string, now time.Time) error {
 		}
 		fmt.Printf("  %s  %s  [%s, %s]  %s for %s\n", l.ID[:min(8, len(l.ID))], clean(l.Title, 80), clean(l.Project, 40), host,
 			clean(l.Status, 20), english.waited(now.Sub(l.Since)))
+		for _, q := range sum.Questions {
+			if mark, done := c.finished(q); done && q.ID == l.ID {
+				fmt.Printf("    marked done on %s: %s\n", c.Done[mark].Local().Format("2006-01-02"), cmp.Or(clean(c.DoneWhy[mark], 200), "no reason recorded"))
+			}
+		}
 		if l.Ending != "" {
 			fmt.Printf("    not judged: %s\n    lazy-boss judged %s yes|no %d\n", clean(l.Ending, 300), l.ID, l.Spoke.UnixMilli())
 		}
@@ -260,11 +267,17 @@ func command(args []string) error {
 		return change(home, func(c *config) { c.Hold[args[1]] = args[2] })
 	case is(2, "unhold"):
 		return change(home, func(c *config) { delete(c.Hold, args[1]) })
-	case is(2, "done"):
+	case is(2, "done"), is(3, "done"), is(2, "undone"):
 		if !sessionID.MatchString(args[1]) {
 			return errors.New("give at least the first 8 characters of the session ID")
 		}
-		return change(home, func(c *config) { c.Done[args[1]] = now })
+		return change(home, func(c *config) {
+			if args[0] == "undone" {
+				c.reopen(args[1])
+			} else {
+				c.finish(args[1], strings.Join(args[2:], ""), now)
+			}
+		})
 	case is(3, "server", "add"):
 		host := args[2]
 		if !hostName.MatchString(host) {
