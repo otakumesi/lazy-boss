@@ -22,7 +22,7 @@ The plugin is for Claude Code. If you use another agent, or don't want a plugin,
 
 1. **"Your call."** Fewer questions. Claude goes ahead with the option it recommends, and at the end lists every choice it made: where, the options, what it chose and why. Press Tab to load that list into your prompt box, with an arrow (→) after each choice, and write after the arrow only where you want a change.
 2. **"Bring me options."** Easy to answer. Anything left to you comes with options, a recommendation, the numbers that matter (such as cost or time), and a draft reply in your prompt box. Fill in the `{{blanks}}` and press Enter.
-3. **"Wake me if you need me."** All in one place. Ask "what is waiting for me?" in any session to see the questions from all of them, on this Mac and on your ssh servers, even in sessions you have closed, and from Codex sessions too, followed by the running sessions that are not waiting. While Claude works, one line above the prompt names the other sessions waiting for you. "Open the session about X" takes you there. In herdr, it can also arrange your sessions into spaces by the work they belong to. You can also get a notification once you stop typing for a while.
+3. **"Wake me if you need me."** All in one place. Ask "what is waiting for me?" in any session to see the questions from all of them, on this Mac and on your ssh servers, even in sessions you have closed, and from Codex and Antigravity too, followed by the running sessions that are not waiting. While Claude works, one line above the prompt names the other sessions waiting for you. "Open the session about X" takes you there. In herdr, it can also arrange your sessions into spaces by the work they belong to. You can also get a notification once you stop typing for a while.
 
 The first two are on **in every session** as soon as you install the plugin. Unless you change the list, Claude always asks before:
 
@@ -70,7 +70,7 @@ Edit the list of things to ask about first as you like. The instructions are in 
 | | Needed for |
 | --- | --- |
 | Claude Code, on a Mac | Everything. Built and tested with 2.1.358 |
-| Codex, optional | Collecting its questions too. Checked with 0.169.0 |
+| Codex or the Antigravity CLI, optional | Collecting their questions too. Checked with Codex 0.169.0 and Antigravity CLI 1.6.5 |
 | `ssh <host>` without typing a password | Collecting from a server. The server can be Linux or Mac. Install the plugin there too if you want "Your call" and "Bring me options" on the server; what Claude must ask first and the language are copied from your Mac |
 | [herdr](https://herdr.dev), recommended | Jumping straight to a session, on this Mac or on a server, and, when you ask from herdr, resuming closed sessions in a new tab of the space that holds the same work, or in a new space if there is none. If herdr is in a terminal not listed below, bring that terminal to the front yourself. Without herdr on a server, you get the `ssh` command to run instead. Tested with 0.7.3 and 0.8.0 |
 | Otty, Terminal, iTerm2 or Ghostty | Without herdr: jumping straight to an open tab on this Mac, and resuming a closed session in the terminal you used last. With herdr: bringing it to the front. Otty 1.6.5 is the one in daily use; Terminal 2.15, iTerm2 3.7.11 and Ghostty 1.4.0 have only had a quick check. For those three, macOS may ask once whether to allow control of the app. Notifications come from Otty if it is open, otherwise from Script Editor |
@@ -86,7 +86,7 @@ Collecting questions, draft replies, the list of choices and notifications need 
 ## 🔍 What it reads and writes
 
 - It reads the session logs under `~/.claude/projects`, and finds questions by their wording, in English and Japanese. Claude then checks each one.
-- If you use Codex, it also reads the session logs of the last 30 days under `~/.codex`, on this Mac and on your servers, and changes nothing there. Sessions that another program or another Codex started are left out. A Codex session waiting for a permission can be told apart only in herdr.
+- If you use Codex or the Antigravity CLI (`agy`), it also reads their session logs of the last 30 days, under `~/.codex` and `~/.gemini/antigravity-cli`, on this Mac and on your servers. It changes nothing there, and leaves out sessions that a script or another agent started. Whether one of them is waiting for a permission can be told only in herdr.
 - It checks `~/.claude/sessions` to see which sessions are running.
 - For the line above the prompt, it keeps the titles of waiting sessions in `~/.claude/lazy-boss/waiting.json`, and refreshes them every 5 minutes while Claude works. A session that needs no reply can slip in.
 - When Claude finishes an answer whose wording shows no question, Haiku judges once whether it needs you. `lazy-boss judge sonnet` switches to Sonnet, which misses fewer but uses about 20 times as much. The model gets up to the last 3,000 characters of that answer, and this adds a little to your Claude usage. Answers it did not see are judged by the session you ask what is waiting. The results are kept in `~/.claude/lazy-boss/judged/`.

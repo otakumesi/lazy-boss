@@ -42,27 +42,32 @@ func herdr(host string, args ...string) ([]byte, error) {
 	return ssh(host, command, nil)
 }
 
-func herdrAgent(host, id string) (pane, status string) {
+type herdrAgent struct {
+	Agent, Cwd string
+	PaneID     string                 `json:"pane_id"`
+	Status     string                 `json:"agent_status"`
+	Session    struct{ Value string } `json:"agent_session"`
+}
+
+func herdrAgents(host string) []herdrAgent {
 	out, err := herdr(host, "agent", "list")
 	if err != nil {
-		return "", ""
+		return nil
 	}
 	var list struct {
-		Result struct {
-			Agents []struct {
-				PaneID  string                 `json:"pane_id"`
-				Status  string                 `json:"agent_status"`
-				Session struct{ Value string } `json:"agent_session"`
-			}
-		}
+		Result struct{ Agents []herdrAgent }
 	}
 	json.Unmarshal(out, &list)
-	for _, a := range list.Result.Agents {
+	return list.Result.Agents
+}
+
+func withSession(agents []herdrAgent, id string) herdrAgent {
+	for _, a := range agents {
 		if strings.HasPrefix(a.Session.Value, id) {
-			return a.PaneID, a.Status
+			return a
 		}
 	}
-	return "", ""
+	return herdrAgent{}
 }
 
 func showRunning(command *regexp.Regexp, otherwise string) error {
@@ -117,8 +122,11 @@ func runningOn(home, id string) (pid, tty string) {
 		}
 		return strconv.Itoa(s.Pid), ttyOf(s.Pid)
 	}
-	if n, err := strconv.Atoi(codexPid(home, id)); err == nil {
-		return strconv.Itoa(n), ttyOf(n)
+	log, _ := findLog(home, id)
+	if a, other := agentCalled(log.agent); other {
+		if n, err := strconv.Atoi(a.pid(home, log.id)); err == nil {
+			return strconv.Itoa(n), ttyOf(n)
+		}
 	}
 	return "", ""
 }
@@ -134,8 +142,8 @@ type located struct {
 }
 
 func (s located) resume() string {
-	if s.Agent == codex {
-		return "codex resume " + s.ID
+	if a, other := agentCalled(s.Agent); other {
+		return a.resume + s.ID
 	}
 	return "claude --resume " + s.ID
 }
@@ -155,7 +163,7 @@ func locate(home, id string) (found located, err error) {
 	if err != nil || log.id == "" {
 		return
 	}
-	s, err := log.read()
+	s, err := log.read(home)
 	if err != nil {
 		return
 	}
@@ -168,7 +176,7 @@ func read(home, id string, hosts []string) (string, error) {
 		return "", err
 	}
 	if log.id != "" {
-		s, err := log.read()
+		s, err := log.read(home)
 		if err != nil {
 			return "", err
 		}
@@ -215,8 +223,15 @@ func find(home, id, space string, hosts []string) (place, error) {
 		}}
 	}
 	if has("herdr") {
-		if pane, _ := herdrAgent("", id); pane != "" {
+		if pane := withSession(herdrAgents(""), id).PaneID; pane != "" {
 			return herdrPlace("", pane, "this machine"), nil
+		}
+		if s, err := locate(home, id); err == nil {
+			if a, other := agentCalled(s.Agent); other {
+				if pane := a.inHerdr(home, s.ID, s.Cwd).PaneID; pane != "" {
+					return herdrPlace("", pane, "this machine"), nil
+				}
+			}
 		}
 	}
 	if pid, tty := runningOn(home, id); pid != "" {
@@ -245,7 +260,7 @@ func find(home, id, space string, hosts []string) (place, error) {
 	}
 	var problems error
 	for _, host := range hosts {
-		if pane, _ := herdrAgent(host, id); pane != "" {
+		if pane := withSession(herdrAgents(host), id).PaneID; pane != "" {
 			return herdrPlace(host, pane, host), nil
 		}
 		out, err := runHelper(host, "locate "+id, nil)

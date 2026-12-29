@@ -58,15 +58,18 @@ func shortID(id string) string {
 
 func whereabouts(project, host, agent string) string {
 	where := clean(project, 40) + ", " + cmp.Or(host, "this machine")
-	if agent == codex {
-		where += ", Codex"
+	if a, other := agentCalled(agent); other {
+		where += ", " + a.name
 	}
 	return where
 }
 
 func (l live) print(now time.Time) {
-	fmt.Printf("  %s  %s  [%s]  %s for %s\n", shortID(l.ID), clean(l.Title, 80), whereabouts(l.Project, l.Host, l.Agent),
-		clean(l.Status, 20), english.waited(now.Sub(l.Since)))
+	state := clean(l.Status, 20) + " for " + english.waited(now.Sub(l.Since))
+	if l.Status == "closed" {
+		state = "last active " + english.waited(now.Sub(l.Since)) + " ago"
+	}
+	fmt.Printf("  %s  %s  [%s]  %s\n", shortID(l.ID), clean(l.Title, 80), whereabouts(l.Project, l.Host, l.Agent), state)
 	if l.Ending != "" {
 		fmt.Printf("    not judged: %s\n    lazy-boss judged %s yes|no %d\n", clean(l.Ending, 300), l.ID, l.Spoke.UnixMilli())
 	}
@@ -117,7 +120,7 @@ func list(home string, now time.Time) error {
 		}
 	}
 	if len(closed) > 0 {
-		fmt.Printf("\nclosed, not judged: %d\n", len(closed))
+		fmt.Printf("\nnot known to be open, not judged: %d\n", len(closed))
 	}
 	for i, l := range closed {
 		if i == closedShown {

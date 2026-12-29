@@ -150,6 +150,12 @@ func environment(pid string) string {
 	return strings.TrimSpace(string(out))
 }
 
+func variable(env, name string) string {
+	_, rest, _ := strings.Cut(env, " "+name+"=")
+	value, _, _ := strings.Cut(rest, " ")
+	return value
+}
+
 func lastInput(tty string) float64 {
 	out, _ := exec.Command("stat", "-f", "%Fa", "/dev/"+tty).Output()
 	seconds, _ := strconv.ParseFloat(strings.TrimSpace(string(out)), 64)

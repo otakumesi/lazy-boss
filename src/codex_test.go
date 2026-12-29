@@ -65,7 +65,7 @@ func TestCodexWaiting(t *testing.T) {
 		got := ""
 		for _, q := range sum.Questions {
 			got += q.Ask
-			if q.Agent != codex || q.ID != codexOne || q.Project != "paper" || q.Title != "Write the draft" {
+			if q.Agent != codex.command || q.ID != codexOne || q.Project != "paper" || q.Title != "Write the draft" {
 				t.Errorf("%s: %+v", name, q)
 			}
 		}
@@ -88,7 +88,7 @@ func TestClosedCodexSessionIsJudgedOnce(t *testing.T) {
 	if sum, _ := scan(home, time.Now()); len(sum.Live) != 0 || len(sum.Questions) != 1 {
 		t.Errorf("got %+v", sum)
 	}
-	old := time.Now().Add(-codexKept - time.Hour)
+	old := time.Now().Add(-othersKept - time.Hour)
 	if err := os.Chtimes(path, old, old); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestRunningCodexSession(t *testing.T) {
 	if err := replaceFile(codexLock(home, codexOne), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if codexRunning(home, codexOne) {
+	if codex.running(home, codexOne) {
 		t.Error("running with nobody holding the lock")
 	}
 	f, err := os.Open(codexLock(home, codexOne))
@@ -145,5 +145,17 @@ func TestFindLog(t *testing.T) {
 	}
 	if _, err := locate(home, shortID(codexOne)); err != nil {
 		t.Error("the ID as listed does not name one session:", err)
+	}
+}
+
+func TestOnScreen(t *testing.T) {
+	processes := "  10 ??       codex app-server\n  11 ttys001  codex resume abc\n  12 ttys002  codex\n  13 pts/1    codex resume other\n"
+	for want, holders := range map[string][]string{"11": {"10"}, "12": {"12"}} {
+		if got := onScreen(processes, holders, "codex resume abc"); got != want {
+			t.Errorf("held by %v: got %q, want %q", holders, got, want)
+		}
+	}
+	if got := onScreen(processes, []string{"10"}, "codex resume gone"); got != "" {
+		t.Errorf("a session with no screen: got %q", got)
 	}
 }

@@ -2,21 +2,15 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
-	"time"
 )
 
-const (
-	codex     = "codex"
-	codexKept = 30 * 24 * time.Hour
-)
+var codex = otherAgent{"codex", "Codex", "codex resume ", codexLogs, startedByUser, readCodexLog, codexLock}
 
 func codexDir(home string) string {
 	if dir := os.Getenv("CODEX_HOME"); dir != "" {
@@ -25,15 +19,14 @@ func codexDir(home string) string {
 	return filepath.Join(home, ".codex")
 }
 
-func codexPaths(home, id string) []string {
+func codexLogs(home string) (logs []sessionLog) {
 	paths, _ := filepath.Glob(filepath.Join(codexDir(home), "sessions", "*", "*", "*", "rollout-*.jsonl"))
-	var found []string
 	for _, path := range paths {
-		if full := codexID(path); full != "" && strings.HasPrefix(full, id) {
-			found = append(found, path)
+		if id := codexID(path); id != "" {
+			logs = append(logs, sessionLog{"codex", id, path})
 		}
 	}
-	return found
+	return
 }
 
 func codexID(path string) string {
@@ -44,8 +37,8 @@ func codexID(path string) string {
 	return name[len(name)-36:]
 }
 
-func startedByUser(path string) (bool, error) {
-	f, err := os.Open(path)
+func startedByUser(l sessionLog) (bool, error) {
+	f, err := os.Open(l.path)
 	if err != nil {
 		return false, err
 	}
@@ -74,9 +67,14 @@ func codexTitles(home string) map[string]string {
 	return titles
 }
 
-func readCodexLog(path string) (*session, error) {
+func readCodexLog(home string, l sessionLog) (*session, error) {
 	s := newSession()
-	return s, readLines(path, s.addCodex)
+	if err := readLines(l.path, s.addCodex); err != nil {
+		return nil, err
+	}
+	s.renamed = codexTitles(home)[l.id]
+	s.unreadable = s.unreadable || s.cwd == ""
+	return s, nil
 }
 
 func (s *session) addCodex(line []byte) {
@@ -93,22 +91,16 @@ func (s *session) addCodex(line []byte) {
 		s.busy = true
 	case "task_complete", "turn_aborted":
 		s.busy = false
-		s.missed = str(payload, "last_agent_message") != "" && s.ending == ""
+		s.unreadable = str(payload, "last_agent_message") != "" && s.ending == ""
 	case "item_completed":
 		item := sub(payload, "item")
 		if str(item, "type") != "UserMessage" {
 			return
 		}
-		text := plain(item["content"])
-		if s.title == "" {
-			s.title = shorten(text, 60)
-		}
-		s.lastInput = max(s.lastInput, at)
-		s.answered()
-		s.keep("user", at, text)
+		s.typedIn(at, plain(item["content"]))
 	case "message":
 		if text := plain(payload["content"]); str(payload, "role") == "assistant" && str(payload, "phase") != "commentary" {
-			s.speak(codex, at, text, askIn(text))
+			s.speak("codex", at, text, askIn(text))
 		}
 	case "function_call":
 		name := str(payload, "name")
@@ -117,13 +109,9 @@ func (s *session) addCodex(line []byte) {
 		}
 		var input object
 		json.Unmarshal([]byte(str(payload, "arguments")), &input)
-		var questions []string
-		for _, q := range objects(input["questions"]) {
-			questions = append(questions, str(q, "title")+str(q, "question"))
-		}
 		s.dialogs[str(payload, "call_id")] = name == "request_user_input"
-		ask := strings.Join(questions, " / ")
-		s.speak(codex, at, ask, ask)
+		ask := cmp.Or(questionsIn(input["questions"], "title"), questionsIn(input["questions"], "question"))
+		s.speak("codex", at, ask, ask)
 	case "function_call_output":
 		if s.dialogs[str(payload, "call_id")] {
 			s.answered()
@@ -133,79 +121,4 @@ func (s *session) addCodex(line []byte) {
 
 func codexLock(home, id string) string {
 	return filepath.Join(codexDir(home), "thread-writer-locks", id+".lock")
-}
-
-func codexRunning(home, id string) bool {
-	f, err := os.Open(codexLock(home, id))
-	if err != nil {
-		return false
-	}
-	defer f.Close()
-	return errors.Is(syscall.Flock(int(f.Fd()), syscall.LOCK_SH|syscall.LOCK_NB), syscall.EWOULDBLOCK)
-}
-
-func codexPid(home, id string) string {
-	for _, path := range codexPaths(home, id) {
-		if id := codexID(path); codexRunning(home, id) {
-			out, _ := exec.Command("lsof", "-t", codexLock(home, id)).Output()
-			return strings.TrimSpace(strings.SplitN(string(out), "\n", 2)[0])
-		}
-	}
-	return ""
-}
-
-func scanCodex(home string, now time.Time) (sum summary, problems error) {
-	titles := codexTitles(home)
-	unreadable := 0
-	for _, path := range codexPaths(home, "") {
-		info, err := os.Stat(path)
-		if err != nil {
-			continue
-		}
-		id := codexID(path)
-		running := codexRunning(home, id)
-		if !running && now.Sub(info.ModTime()) > codexKept {
-			continue
-		}
-		byUser, err := startedByUser(path)
-		if err != nil {
-			unreadable++
-		}
-		if !byUser {
-			continue
-		}
-		s, err := readCodexLog(path)
-		if err != nil {
-			problems = errors.Join(problems, err)
-			continue
-		}
-		if s.cwd == "" || s.missed {
-			unreadable++
-		}
-		if titles[id] != "" {
-			s.title = titles[id]
-		}
-		l := live{ID: id, Agent: codex, Project: filepath.Base(s.cwd), Title: s.name(), Status: "closed", Since: info.ModTime()}
-		if running {
-			l.Status = "idle"
-			if s.busy {
-				l.Status = "busy"
-				if _, status := herdrAgent("", id); status == "blocked" {
-					l.Status = "waiting"
-				}
-			}
-		}
-		if s.judge(home, id) && l.Status != "busy" && l.Status != "waiting" {
-			l.Ending = s.ending
-			l.Spoke, _ = time.Parse(time.RFC3339, s.spoke)
-		}
-		if running || l.Ending != "" {
-			sum.Live = append(sum.Live, l)
-		}
-		problems = errors.Join(problems, sum.include(s, codex, id, path))
-	}
-	if unreadable > 0 {
-		problems = errors.Join(problems, fmt.Errorf("could not read %d recent Codex sessions; Codex may have changed its log format", unreadable))
-	}
-	return sum, problems
 }

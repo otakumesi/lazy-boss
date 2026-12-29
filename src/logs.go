@@ -34,7 +34,7 @@ type summary struct {
 type session struct {
 	cwd, title, renamed, lastInput string
 	asked, ask, ending, spoke      string
-	reporting, busy, missed        bool
+	reporting, busy, unreadable    bool
 	dialogs                        map[string]bool
 	recent                         []string
 }
@@ -100,6 +100,25 @@ func (s *session) said(at, ask string) {
 	}
 }
 
+func (s *session) typedIn(at, text string) {
+	if s.title == "" {
+		s.title = shorten(text, 60)
+	}
+	s.lastInput = max(s.lastInput, at)
+	s.answered()
+	s.keep("user", at, text)
+}
+
+func questionsIn(list any, field string) string {
+	var questions []string
+	for _, q := range objects(list) {
+		if text := str(q, field); text != "" {
+			questions = append(questions, text)
+		}
+	}
+	return strings.Join(questions, " / ")
+}
+
 func (s *session) speak(who, at, text, ask string) {
 	s.said(at, ask)
 	if strings.TrimSpace(text) != "" {
@@ -148,11 +167,7 @@ func (s *session) add(line []byte) {
 				s.reporting = s.reporting || strings.HasPrefix(str(input, "skill"), plugin+":")
 			case "AskUserQuestion":
 				s.dialogs[str(block, "id")] = true
-				var questions []string
-				for _, q := range objects(input["questions"]) {
-					questions = append(questions, str(q, "question"))
-				}
-				ask = strings.Join(questions, " / ")
+				ask = questionsIn(input["questions"], "question")
 				text += "\n" + ask
 			}
 		}
@@ -207,9 +222,9 @@ func readLog(path string) (*session, error) {
 
 type sessionLog struct{ agent, id, path string }
 
-func (l sessionLog) read() (*session, error) {
-	if l.agent == codex {
-		return readCodexLog(l.path)
+func (l sessionLog) read(home string) (*session, error) {
+	if a, other := agentCalled(l.agent); other {
+		return a.read(home, l)
 	}
 	return readLog(l.path)
 }
@@ -224,9 +239,14 @@ func findLog(home, id string) (found sessionLog, err error) {
 		full := strings.TrimSuffix(filepath.Base(path), ".jsonl")
 		logs[full] = sessionLog{"", full, path}
 	}
-	for _, path := range codexPaths(home, id) {
-		if byUser, _ := startedByUser(path); byUser {
-			logs[codexID(path)] = sessionLog{codex, codexID(path), path}
+	for _, a := range otherAgents {
+		for _, log := range a.logs(home) {
+			if !strings.HasPrefix(log.id, id) {
+				continue
+			}
+			if byUser, _ := a.byUser(log); byUser {
+				logs[log.id] = log
+			}
 		}
 	}
 	if len(logs) > 1 {
@@ -294,7 +314,10 @@ func (sum *summary) merge(part summary) {
 
 func scan(home string, now time.Time) (summary, error) {
 	sum, err := scanClaude(home)
-	part, codexErr := scanCodex(home, now)
-	sum.merge(part)
-	return sum, errors.Join(err, codexErr)
+	for _, a := range otherAgents {
+		part, problems := a.scan(home, now)
+		sum.merge(part)
+		err = errors.Join(err, problems)
+	}
+	return sum, err
 }

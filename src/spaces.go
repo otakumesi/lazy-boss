@@ -91,10 +91,7 @@ func titleOf(home, id string) string {
 	if err != nil || log.id == "" {
 		return ""
 	}
-	if title := codexTitles(home)[log.id]; title != "" {
-		return title
-	}
-	s, err := log.read()
+	s, err := log.read(home)
 	if err != nil {
 		return ""
 	}
