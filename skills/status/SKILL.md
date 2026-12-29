@@ -1,20 +1,20 @@
 ---
 name: status
-description: Shows which Claude Code sessions, across all projects, are waiting for the user's reply, opens one of them, and arranges open sessions into herdr spaces by the work they belong to. Use when the user asks what is waiting for them or how all their sessions stand (返事待ちは？, セッション全体で今どうなってる？), asks to open or jump to another session (〇〇のセッションを開いて), wants a waiting session put on hold, or asks to tidy up or group sessions (セッションを整理して). For the progress of the current project alone, answer directly.
+description: Shows which Claude Code and Codex sessions, across all projects, are waiting for the user's reply, opens one of them, and arranges open sessions into herdr spaces by the work they belong to. Use when the user asks what is waiting for them or how all their sessions stand (返事待ちは？, セッション全体で今どうなってる？), asks to open or jump to another session (〇〇のセッションを開いて), wants a waiting session put on hold, or asks to tidy up or group sessions (セッションを整理して). For the progress of the current project alone, answer directly.
 allowed-tools: Bash(lazy-boss list), Bash(lazy-boss read *), Bash(lazy-boss judged *), Bash(lazy-boss spaces), Bash(lazy-boss spaces asked *)
 ---
 
-Answer in the user's language. Everything goes through the `lazy-boss` command.
+Answer in the user's language. Everything goes through the `lazy-boss` command. `<ID>` below is a session's ID as `list` or `spaces` shows it; Codex IDs are longer because sessions started close together share their first digits.
 
 ## What is waiting
 
 1. Run `lazy-boss list`. If it says `not set up`, end the report with one line telling the user that `/lazy-boss:init` sets where to collect from, notifications, what Claude must ask first, and the language.
-2. The command matches phrases, so verify each row before showing it: read the end of its conversation with `lazy-boss read <first 8 characters>`, one session per call; it also reaches sessions on servers, once `list` or `spaces` has shown them. Drop rows that ask nothing. Where a row asks for an approval or an action, check with read-only commands whether it is still needed. Done when every row is confirmed, dropped, or marked "unverified".
-3. Under `running, no question found`, each `not judged` line is the end of an answer nobody has judged yet. Decide whether the work there cannot go on until the user answers or does something, such as running a push that was blocked. Where the line suggests it might, read the session first. A plain report or an optional follow-up is a no. Record every one with the command printed below it, choosing `yes` or `no`, so it is not judged again; a `yes` belongs under Waiting.
+2. The command matches phrases, so verify each row before showing it: read the end of its conversation with `lazy-boss read <ID>`, one session per call; it also reaches sessions on servers, once `list` or `spaces` has shown them. Drop rows that ask nothing. Where a row asks for an approval or an action, check with read-only commands whether it is still needed. Done when every row is confirmed, dropped, or marked "unverified".
+3. Under `running, no question found` and `closed, not judged`, each `not judged` line is the end of an answer nobody has judged yet. Decide whether the work there cannot go on until the user answers or does something, such as running a push that was blocked. Where the line suggests it might, read the session first. A plain report or an optional follow-up is a no. Record every one with the command printed below it, choosing `yes` or `no`, so it is not judged again; a `yes` belongs under Waiting. When older ones are left, run `lazy-boss list` again and judge those too.
 4. Settle what does not add up instead of reporting it, such as a session that says it waits for something the real files or systems, or the user's later words, show is already done. Check with read-only commands and `lazy-boss read`, put the session where the facts say it belongs, and record a question that turns out to be settled with `lazy-boss done <ID> "<what settled it, and when>"`. Without such evidence it stays under Waiting, saying what is unverified. A `marked done` line is settled, with a reason or without: leave it as it is and out of the report. Correct only these records; the work itself stays with its session.
 5. Report where things stand after that, in this order:
-   - **Waiting**: a table with one row per session, longest wait first: the title with the first 8 characters of its ID, what to decide, what that session recommends, and how long it has waited. Keep each cell to a short phrase. Below the table, under each title, what does not fit in a cell: the options, the facts as you found them where the session's own words are out of date, and a draft reply. With only one session waiting, skip the table and put everything under its title
-   - **Running, not waiting**: a table from `running, no question found`: the title, the machine, and `busy` (working), `idle`, or `waiting` (a permission or a choice is open on its screen, so it does need the user: put it under Waiting). Leave the section out when there are none
+   - **Waiting**: a table with one row per session, longest wait first: the title with its ID, what to decide, what that session recommends, and how long it has waited. Keep each cell to a short phrase, and put "Codex" after the title of a Codex session. Below the table, under each title, what does not fit in a cell: the options, the facts as you found them where the session's own words are out of date, and a draft reply. With only one session waiting, skip the table and put everything under its title
+   - **Running, not waiting**: a table from `running, no question found`: the title, the machine, and `busy` (working), `idle`, or `waiting` (a permission or a choice is open on its screen, so it does need the user: put it under Waiting). A Codex session waiting for a permission outside herdr shows as `busy`, so when one has been `busy` for over 30 minutes, say it may be waiting. Leave the section out when there are none
    - **Corrected**: one line for each record you changed, with why, so the user can object. Leave it out when there are none
    - **On hold**: one line
    - Anything `not fully checked`, such as a server that did not answer
@@ -26,7 +26,7 @@ The user answers in the session that asked. Say so beside each draft, and offer 
 
 ## Open a session
 
-`lazy-boss open <first 8 characters>` switches the user's screen, so run it when they ask to go there. `-n` only says where the session is. When it prints a command or a terminal instead of switching, pass that on.
+`lazy-boss open <ID>` switches the user's screen, so run it when they ask to go there. `-n` only says where the session is. When it prints a command or a terminal instead of switching, pass that on.
 
 If `-n` says the session would `resume in a new herdr tab`, choose the space first: run `lazy-boss spaces`, then `lazy-boss open <ID> <space ID>` with the space on that machine that holds the same work. If there is none, give a short name for the work instead of the ID, and a new space is made.
 

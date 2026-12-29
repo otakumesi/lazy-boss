@@ -110,7 +110,7 @@ func osc777(title, body string) string {
 }
 
 func ottyTerminal() string {
-	out, _ := exec.Command("pgrep", "-x", "herdr|zsh|bash|fish|claude").Output()
+	out, _ := exec.Command("pgrep", "-x", "herdr|zsh|bash|fish|claude|codex").Output()
 	for _, pid := range strings.Fields(string(out)) {
 		out, _ := exec.Command("ps", "-Eww", "-p", pid, "-o", "tty=,command=").Output()
 		line := string(out)

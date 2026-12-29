@@ -42,15 +42,16 @@ func herdr(host string, args ...string) ([]byte, error) {
 	return ssh(host, command, nil)
 }
 
-func herdrPane(host, id string) string {
+func herdrAgent(host, id string) (pane, status string) {
 	out, err := herdr(host, "agent", "list")
 	if err != nil {
-		return ""
+		return "", ""
 	}
 	var list struct {
 		Result struct {
 			Agents []struct {
 				PaneID  string                 `json:"pane_id"`
+				Status  string                 `json:"agent_status"`
 				Session struct{ Value string } `json:"agent_session"`
 			}
 		}
@@ -58,10 +59,10 @@ func herdrPane(host, id string) string {
 	json.Unmarshal(out, &list)
 	for _, a := range list.Result.Agents {
 		if strings.HasPrefix(a.Session.Value, id) {
-			return a.PaneID
+			return a.PaneID, a.Status
 		}
 	}
-	return ""
+	return "", ""
 }
 
 func showRunning(command *regexp.Regexp, otherwise string) error {
@@ -114,14 +115,30 @@ func runningOn(home, id string) (pid, tty string) {
 		if readJSON(path, &s) != nil || !strings.HasPrefix(s.SessionID, id) || syscall.Kill(s.Pid, 0) != nil {
 			continue
 		}
-		pid = strconv.Itoa(s.Pid)
-		out, _ := exec.Command("ps", "-p", pid, "-o", "tty=").Output()
-		return pid, strings.TrimSpace(string(out))
+		return strconv.Itoa(s.Pid), ttyOf(s.Pid)
+	}
+	if n, err := strconv.Atoi(codexPid(home, id)); err == nil {
+		return strconv.Itoa(n), ttyOf(n)
 	}
 	return "", ""
 }
 
-type located struct{ ID, Cwd string }
+func ttyOf(pid int) string {
+	out, _ := exec.Command("ps", "-p", strconv.Itoa(pid), "-o", "tty=").Output()
+	return strings.TrimSpace(string(out))
+}
+
+type located struct {
+	ID, Cwd string
+	Agent   string `json:",omitempty"`
+}
+
+func (s located) resume() string {
+	if s.Agent == codex {
+		return "codex resume " + s.ID
+	}
+	return "claude --resume " + s.ID
+}
 
 func (s located) check() error {
 	if !sessionID.MatchString(s.ID) {
@@ -134,27 +151,24 @@ func (s located) check() error {
 }
 
 func locate(home, id string) (found located, err error) {
-	paths, err := filepath.Glob(filepath.Join(projectsDir(home), "*", id+"*.jsonl"))
-	if err != nil || len(paths) == 0 {
+	log, err := findLog(home, id)
+	if err != nil || log.id == "" {
 		return
 	}
-	if len(paths) > 1 {
-		return found, fmt.Errorf("%s matches %d sessions; give more digits", id, len(paths))
-	}
-	s, err := readLog(paths[0])
+	s, err := log.read()
 	if err != nil {
 		return
 	}
-	return located{strings.TrimSuffix(filepath.Base(paths[0]), ".jsonl"), s.cwd}, nil
+	return located{log.id, s.cwd, log.agent}, nil
 }
 
 func read(home, id string, hosts []string) (string, error) {
-	paths, err := filepath.Glob(filepath.Join(projectsDir(home), "*", id+"*.jsonl"))
+	log, err := findLog(home, id)
 	if err != nil {
 		return "", err
 	}
-	if len(paths) > 0 {
-		s, err := readLog(paths[0])
+	if log.id != "" {
+		s, err := log.read()
 		if err != nil {
 			return "", err
 		}
@@ -187,7 +201,7 @@ func resumeInHerdr(host string, s located, space string) error {
 	if pane == nil {
 		return fmt.Errorf("herdr did not report the new pane: %s", created)
 	}
-	_, err = herdr(host, "pane", "run", string(pane[1]), "claude --resume "+s.ID)
+	_, err = herdr(host, "pane", "run", string(pane[1]), s.resume())
 	return errors.Join(err, showHerdr(host))
 }
 
@@ -201,7 +215,7 @@ func find(home, id, space string, hosts []string) (place, error) {
 		}}
 	}
 	if has("herdr") {
-		if pane := herdrPane("", id); pane != "" {
+		if pane, _ := herdrAgent("", id); pane != "" {
 			return herdrPlace("", pane, "this machine"), nil
 		}
 	}
@@ -223,7 +237,7 @@ func find(home, id, space string, hosts []string) (place, error) {
 		if inHerdr(" "+strings.Join(os.Environ(), " ")) && has("herdr") {
 			return place{"closed; resume in a new herdr tab in " + s.Cwd, func() error { return resumeInHerdr("", s, space) }}, nil
 		}
-		command := "cd " + quote(s.Cwd) + " && claude --resume " + s.ID
+		command := "cd " + quote(s.Cwd) + " && " + s.resume()
 		if app := lastUsedTerminal(); app != nil {
 			return place{"closed; resume in " + app.name + " in " + s.Cwd, func() error { return app.open(command) }}, nil
 		}
@@ -231,7 +245,7 @@ func find(home, id, space string, hosts []string) (place, error) {
 	}
 	var problems error
 	for _, host := range hosts {
-		if pane := herdrPane(host, id); pane != "" {
+		if pane, _ := herdrAgent(host, id); pane != "" {
 			return herdrPlace(host, pane, host), nil
 		}
 		out, err := runHelper(host, "locate "+id, nil)
@@ -251,7 +265,7 @@ func find(home, id, space string, hosts []string) (place, error) {
 		if _, err := herdr(host, "--version"); err == nil {
 			return place{"not in herdr; resume in a new herdr tab on " + host + " in " + s.Cwd, func() error { return resumeInHerdr(host, s, space) }}, nil
 		}
-		return place{"on " + host + "; if it is closed, run: ssh -t " + host + " " + quote("cd "+quote(s.Cwd)+" && claude --resume "+s.ID), nil}, nil
+		return place{"on " + host + "; if it is closed, run: ssh -t " + host + " " + quote("cd "+quote(s.Cwd)+" && "+s.resume()), nil}, nil
 	}
 	return place{}, errors.Join(fmt.Errorf("no session starts with %s", id), problems)
 }

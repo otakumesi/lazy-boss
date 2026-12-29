@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const version = "0.4.1"
+const version = "0.5.0"
 
 const remoteBinary = ".claude/" + plugin + "/" + plugin + "-" + version
 
@@ -161,7 +161,7 @@ func scanServer(host string) (sum summary, err error) {
 	return
 }
 
-func scanAll(home string, hosts []string) (sum summary, failed map[string]error) {
+func scanAll(home string, hosts []string, now time.Time) (sum summary, failed map[string]error) {
 	failed = map[string]error{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -171,11 +171,7 @@ func scanAll(home string, hosts []string) (sum summary, failed map[string]error)
 		if err != nil {
 			failed[name] = err
 		}
-		sum.Questions = append(sum.Questions, part.Questions...)
-		sum.Live = append(sum.Live, part.Live...)
-		if part.LastInput.After(sum.LastInput) {
-			sum.LastInput = part.LastInput
-		}
+		sum.merge(part)
 	}
 	for _, host := range hosts {
 		wg.Go(func() {
@@ -183,7 +179,7 @@ func scanAll(home string, hosts []string) (sum summary, failed map[string]error)
 			merge(host, part, err)
 		})
 	}
-	part, err := scan(home)
+	part, err := scan(home, now)
 	merge("this machine", part, err)
 	wg.Wait()
 	return

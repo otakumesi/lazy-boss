@@ -46,7 +46,7 @@ func judged(home, id, answer, endedAt string, hosts []string) error {
 	if answer != "yes" && answer != "no" {
 		return errors.New("say yes or no, not " + answer)
 	}
-	if paths, _ := filepath.Glob(filepath.Join(projectsDir(home), "*", id+".jsonl")); len(paths) == 0 {
+	if log, _ := findLog(home, id); log.id == "" {
 		if host, _, err := listedOn(home, id, hosts); err == nil {
 			_, err := runHelper(host, "judged "+id+" "+answer+" "+endedAt, nil)
 			return err

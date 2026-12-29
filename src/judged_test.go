@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestJudgedMessageWaitsUntilAnswered(t *testing.T) {
@@ -18,7 +19,7 @@ func TestJudgedMessageWaitsUntilAnswered(t *testing.T) {
 		if err := replaceFile(filepath.Join(home, ".claude", "projects", "p", one+".jsonl"), []byte(log), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		sum, err := scan(home)
+		sum, err := scan(home, time.Now())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -58,7 +59,7 @@ func TestOnlyUndecidedEndingsAreShown(t *testing.T) {
 	}
 	ending := func(status string) string {
 		write("sessions/1.json", fmt.Sprintf(`{"pid":%d,"sessionId":%q,"kind":"interactive","status":%q}`, os.Getpid(), one, status))
-		sum, err := scan(home)
+		sum, err := scan(home, time.Now())
 		if err != nil || len(sum.Live) != 1 {
 			t.Fatalf("%+v, %v", sum, err)
 		}

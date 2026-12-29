@@ -36,11 +36,11 @@ func TestListedOn(t *testing.T) {
 func TestUnsafeFolders(t *testing.T) {
 	id := "aaaaaaaa-0000-4000-8000-000000000001"
 	for cwd, safe := range map[string]bool{"/a b/日本語/it's": true, "/a\x15b": false, "/a\nb": false, "/a\x1b[2J": false, "relative": false, "": false} {
-		if err := (located{id, cwd}).check(); (err == nil) != safe {
+		if err := (located{ID: id, Cwd: cwd}).check(); (err == nil) != safe {
 			t.Errorf("%q: %v", cwd, err)
 		}
 	}
-	if (located{id + "\nrun: something", "/a"}).check() == nil {
+	if (located{ID: id + "\nrun: something", Cwd: "/a"}).check() == nil {
 		t.Error("a made-up ID was accepted")
 	}
 }

@@ -13,6 +13,7 @@ import (
 type live struct {
 	Host, ID, Project, Title, Status, Ending string
 	Since, Spoke                             time.Time
+	Agent                                    string `json:",omitempty"`
 }
 
 func liveSessions(home string) (list []live) {
@@ -26,7 +27,7 @@ func liveSessions(home string) (list []live) {
 		if readJSON(path, &s) != nil || s.Kind != "interactive" || !sessionID.MatchString(s.SessionID) || syscall.Kill(s.Pid, 0) != nil {
 			continue
 		}
-		list = append(list, live{"", s.SessionID, filepath.Base(s.Cwd), s.Name, s.Status, "", time.UnixMilli(s.StatusUpdatedAt), time.Time{}})
+		list = append(list, live{ID: s.SessionID, Project: filepath.Base(s.Cwd), Title: s.Name, Status: s.Status, Since: time.UnixMilli(s.StatusUpdatedAt)})
 	}
 	return
 }
@@ -58,7 +59,7 @@ type collected struct {
 func collectedPath(home string) string { return filepath.Join(stateDir(home), "waiting.json") }
 
 func collect(home string, hosts []string, now time.Time) (summary, map[string]error) {
-	sum, failed := scanAll(home, hosts)
+	sum, failed := scanAll(home, hosts, now)
 	kept := slices.Clone(sum.Questions)
 	for i := range kept {
 		kept[i].Ask = ""

@@ -46,6 +46,32 @@ func (q question) name() string {
 	return q.Project
 }
 
+const closedShown = 20
+
+func shortID(id string) string {
+	digits := 8
+	if len(id) == 36 && id[14] == '7' {
+		digits = 13
+	}
+	return id[:min(digits, len(id))]
+}
+
+func whereabouts(project, host, agent string) string {
+	where := clean(project, 40) + ", " + cmp.Or(host, "this machine")
+	if agent == codex {
+		where += ", Codex"
+	}
+	return where
+}
+
+func (l live) print(now time.Time) {
+	fmt.Printf("  %s  %s  [%s]  %s for %s\n", shortID(l.ID), clean(l.Title, 80), whereabouts(l.Project, l.Host, l.Agent),
+		clean(l.Status, 20), english.waited(now.Sub(l.Since)))
+	if l.Ending != "" {
+		fmt.Printf("    not judged: %s\n    lazy-boss judged %s yes|no %d\n", clean(l.Ending, 300), l.ID, l.Spoke.UnixMilli())
+	}
+}
+
 func list(home string, now time.Time) error {
 	c, err := readConfig(home)
 	if err != nil {
@@ -66,33 +92,39 @@ func list(home string, now time.Time) error {
 	slices.SortFunc(open, func(a, b question) int { return a.Asked.Compare(b.Asked) })
 	fmt.Printf("waiting: %d\n", len(open))
 	for _, q := range open {
-		host := q.Host
-		if host == "" {
-			host = "this machine"
-		}
-		fmt.Printf("\n%s  %s  [%s, %s]  asked %s (%s ago)\n  %s\n", q.ID[:min(8, len(q.ID))], q.name(), q.Project, host,
+		fmt.Printf("\n%s  %s  [%s]  asked %s (%s ago)\n  %s\n", shortID(q.ID), q.name(), whereabouts(q.Project, q.Host, q.Agent),
 			q.Asked.Local().Format("2006-01-02 15:04 MST"), english.waited(now.Sub(q.Asked)), shorten(q.Ask, 300))
 	}
-	running := c.notWaiting(sum.Live, open)
-	slices.SortFunc(running, func(a, b live) int { return b.Since.Compare(a.Since) })
+	rest := c.notWaiting(sum.Live, open)
+	slices.SortFunc(rest, func(a, b live) int { return b.Since.Compare(a.Since) })
+	var running, closed []live
+	for _, l := range rest {
+		if l.Status == "closed" {
+			closed = append(closed, l)
+		} else {
+			running = append(running, l)
+		}
+	}
 	if len(running) > 0 {
 		fmt.Printf("\nrunning, no question found: %d\n", len(running))
 	}
 	for _, l := range running {
-		host := l.Host
-		if host == "" {
-			host = "this machine"
-		}
-		fmt.Printf("  %s  %s  [%s, %s]  %s for %s\n", l.ID[:min(8, len(l.ID))], clean(l.Title, 80), clean(l.Project, 40), host,
-			clean(l.Status, 20), english.waited(now.Sub(l.Since)))
+		l.print(now)
 		for _, q := range sum.Questions {
 			if mark, done := c.finished(q); done && q.ID == l.ID {
 				fmt.Printf("    marked done on %s: %s\n", c.Done[mark].Local().Format("2006-01-02"), cmp.Or(clean(c.DoneWhy[mark], 200), "no reason recorded"))
 			}
 		}
-		if l.Ending != "" {
-			fmt.Printf("    not judged: %s\n    lazy-boss judged %s yes|no %d\n", clean(l.Ending, 300), l.ID, l.Spoke.UnixMilli())
+	}
+	if len(closed) > 0 {
+		fmt.Printf("\nclosed, not judged: %d\n", len(closed))
+	}
+	for i, l := range closed {
+		if i == closedShown {
+			fmt.Printf("  and %d older, shown once these are judged\n", len(closed)-i)
+			break
 		}
+		l.print(now)
 	}
 	for _, name := range slices.Sorted(maps.Keys(held)) {
 		fmt.Printf("\non hold: %s: %s (%d)\n", name, c.Hold[name], len(held[name]))
@@ -158,7 +190,7 @@ func command(args []string) error {
 		fmt.Println(version)
 		return nil
 	case is(1, "scan"):
-		sum, err := scan(home)
+		sum, err := scan(home, now)
 		return errors.Join(encode(sum), err)
 	case is(1, "receive-settings"):
 		data, err := io.ReadAll(os.Stdin)

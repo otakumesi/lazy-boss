@@ -22,6 +22,7 @@ type object = map[string]any
 type question struct {
 	Asked                         time.Time
 	Host, ID, Project, Title, Ask string
+	Agent                         string `json:",omitempty"`
 }
 
 type summary struct {
@@ -33,7 +34,7 @@ type summary struct {
 type session struct {
 	cwd, title, renamed, lastInput string
 	asked, ask, ending, spoke      string
-	reporting                      bool
+	reporting, busy, missed        bool
 	dialogs                        map[string]bool
 	recent                         []string
 }
@@ -58,7 +59,7 @@ func plain(content any) string {
 	}
 	var texts []string
 	for _, o := range objects(content) {
-		if str(o, "type") == "text" {
+		if t := str(o, "type"); t == "text" || t == "output_text" {
 			texts = append(texts, str(o, "text"))
 		}
 	}
@@ -97,6 +98,14 @@ func (s *session) said(at, ask string) {
 	if ask != "" && !s.reporting {
 		s.asked, s.ask = at, ask
 	}
+}
+
+func (s *session) speak(who, at, text, ask string) {
+	s.said(at, ask)
+	if strings.TrimSpace(text) != "" {
+		s.ending, s.spoke = ending(text), at
+	}
+	s.keep(who, at, text)
 }
 
 func (s *session) add(line []byte) {
@@ -147,11 +156,7 @@ func (s *session) add(line []byte) {
 				text += "\n" + ask
 			}
 		}
-		s.said(at, ask)
-		if strings.TrimSpace(text) != "" {
-			s.ending, s.spoke = ending(text), at
-		}
-		s.keep("claude", at, text)
+		s.speak("claude", at, text, ask)
 	case "user":
 		text := strings.TrimSpace(plain(content))
 		if strings.Contains(text, "<command-name>/"+plugin+":") {
@@ -174,24 +179,62 @@ func (s *session) add(line []byte) {
 	}
 }
 
-func readLog(path string) (*session, error) {
+func newSession() *session { return &session{dialogs: map[string]bool{}} }
+
+func readLines(path string, add func([]byte)) error {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer f.Close()
-	s := &session{dialogs: map[string]bool{}}
 	r := bufio.NewReaderSize(f, 1<<20)
 	for {
 		line, err := r.ReadBytes('\n')
-		s.add(line)
+		add(line)
 		if err == io.EOF {
-			return s, nil
+			return nil
 		}
 		if err != nil {
-			return nil, err
+			return err
 		}
 	}
+}
+
+func readLog(path string) (*session, error) {
+	s := newSession()
+	return s, readLines(path, s.add)
+}
+
+type sessionLog struct{ agent, id, path string }
+
+func (l sessionLog) read() (*session, error) {
+	if l.agent == codex {
+		return readCodexLog(l.path)
+	}
+	return readLog(l.path)
+}
+
+func findLog(home, id string) (found sessionLog, err error) {
+	paths, err := filepath.Glob(filepath.Join(projectsDir(home), "*", id+"*.jsonl"))
+	if err != nil {
+		return
+	}
+	logs := map[string]sessionLog{}
+	for _, path := range paths {
+		full := strings.TrimSuffix(filepath.Base(path), ".jsonl")
+		logs[full] = sessionLog{"", full, path}
+	}
+	for _, path := range codexPaths(home, id) {
+		if byUser, _ := startedByUser(path); byUser {
+			logs[codexID(path)] = sessionLog{codex, codexID(path), path}
+		}
+	}
+	if len(logs) > 1 {
+		return found, fmt.Errorf("%s matches %d sessions; give more digits", id, len(logs))
+	}
+	for _, found = range logs {
+	}
+	return
 }
 
 func projectsDir(home string) string {
@@ -201,7 +244,7 @@ func projectsDir(home string) string {
 	return filepath.Join(home, ".claude", "projects")
 }
 
-func scan(home string) (sum summary, problems error) {
+func scanClaude(home string) (sum summary, problems error) {
 	sum.Live = liveSessions(home)
 	paths, err := filepath.Glob(filepath.Join(projectsDir(home), "*", "*.jsonl"))
 	if err != nil {
@@ -221,18 +264,37 @@ func scan(home string) (sum summary, problems error) {
 				l.Spoke, _ = time.Parse(time.RFC3339, s.spoke)
 			}
 		}
-		if t, err := time.Parse(time.RFC3339, s.lastInput); err == nil && t.After(sum.LastInput) {
-			sum.LastInput = t
-		}
-		if s.ask == "" {
-			continue
-		}
-		asked, err := time.Parse(time.RFC3339, s.asked)
-		if err != nil {
-			problems = errors.Join(problems, fmt.Errorf("%s: %w", path, err))
-			continue
-		}
-		sum.Questions = append(sum.Questions, question{asked, "", id, filepath.Base(s.cwd), s.name(), s.ask})
+		problems = errors.Join(problems, sum.include(s, "", id, path))
 	}
 	return sum, problems
+}
+
+func (sum *summary) include(s *session, agent, id, path string) error {
+	if t, err := time.Parse(time.RFC3339, s.lastInput); err == nil && t.After(sum.LastInput) {
+		sum.LastInput = t
+	}
+	if s.ask == "" {
+		return nil
+	}
+	asked, err := time.Parse(time.RFC3339, s.asked)
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	sum.Questions = append(sum.Questions, question{asked, "", id, filepath.Base(s.cwd), s.name(), s.ask, agent})
+	return nil
+}
+
+func (sum *summary) merge(part summary) {
+	sum.Questions = append(sum.Questions, part.Questions...)
+	sum.Live = append(sum.Live, part.Live...)
+	if part.LastInput.After(sum.LastInput) {
+		sum.LastInput = part.LastInput
+	}
+}
+
+func scan(home string, now time.Time) (summary, error) {
+	sum, err := scanClaude(home)
+	part, codexErr := scanCodex(home, now)
+	sum.merge(part)
+	return sum, errors.Join(err, codexErr)
 }

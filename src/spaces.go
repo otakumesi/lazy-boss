@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
@@ -88,11 +87,14 @@ func resolveSpace(list []space, name string) (id string, err error) {
 }
 
 func titleOf(home, id string) string {
-	paths, _ := filepath.Glob(filepath.Join(projectsDir(home), "*", id+".jsonl"))
-	if len(paths) == 0 {
+	log, err := findLog(home, id)
+	if err != nil || log.id == "" {
 		return ""
 	}
-	s, err := readLog(paths[0])
+	if title := codexTitles(home)[log.id]; title != "" {
+		return title
+	}
+	s, err := log.read()
 	if err != nil {
 		return ""
 	}
@@ -145,7 +147,7 @@ func listSpaces(home string) error {
 				if c.askedAbout(one.ID) {
 					asked = "  asked"
 				}
-				fmt.Printf("  %s  %s  %s%s\n", one.ID[:min(8, len(one.ID))], shorten(title, 80), one.Cwd, asked)
+				fmt.Printf("  %s  %s  %s%s\n", shortID(one.ID), shorten(title, 80), one.Cwd, asked)
 			}
 		}
 	}
