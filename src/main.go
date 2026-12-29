@@ -23,6 +23,7 @@ const usage = `usage:
   lazy-boss unhold NAME
   lazy-boss done ID                 hide the current question of a session
   lazy-boss server add|remove HOST  also collect from an ssh host
+  lazy-boss judge haiku|sonnet      which model checks an answer with no clear question
   lazy-boss ask-first THING...      what Claude must never do without asking ("default", or "everything")
   lazy-boss language auto|en|ja     auto follows the language you write in
   lazy-boss setup-done              stop suggesting the setup
@@ -281,6 +282,8 @@ func command(args []string) error {
 		return show("lazy-boss", c.wording().test)
 	case is(2, "language") && slices.Contains([]string{"auto", "en", "ja"}, args[1]):
 		return changeEverywhere(home, func(c *config) { c.Language = strings.TrimPrefix(args[1], "auto") })
+	case is(2, "judge") && slices.Contains([]string{"haiku", "sonnet"}, args[1]):
+		return changeEverywhere(home, func(c *config) { c.Judge = args[1] })
 	case is(2, "ask-first", "default"):
 		return changeEverywhere(home, func(c *config) { c.AskFirst = nil })
 	case len(args) > 1 && args[0] == "ask-first":

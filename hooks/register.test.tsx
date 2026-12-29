@@ -506,6 +506,9 @@ test('an answer with no question phrase is judged by a small model, once', async
   const judged: unknown[] = []
   let worth = 'true'
   let reply = 'Yes.'
+  let settings = '{}'
+  on('env.get', () => ({ value: '/home/me' }))
+  on('fs.read', () => ({ value: settings }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.id', () => ({ value: 's0' }))
   on('command.register', () => ({ value: { command: 'reply' } }))
@@ -538,8 +541,12 @@ test('an answer with no question phrase is judged by a small model, once', async
   await finish(true)
   expect(noted.length).toBe(1)
 
+  settings = '{"judge":"sonnet"}'
+  await finish(true)
+  expect(judged).toEqual(['haiku', 'haiku', 'sonnet'])
+
   worth = 'false'
   await finish(true)
   await finish(false)
-  expect(judged.length).toBe(2)
+  expect(judged.length).toBe(3)
 })

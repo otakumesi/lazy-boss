@@ -329,10 +329,9 @@ async function judge($: EngineInterface, answer: string): Promise<void> {
       return
     }
     const verdict = await $.model.complete({
-      model: 'haiku',
+      model: (await readSettings($)).judge,
       system: JUDGE,
       prompt: `<message>\n${answer.slice(-3000)}\n</message>`,
-      maxTokens: 16,
       timeoutMs: 30_000,
     })
     if (verdict.isAnswered && /^yes\b/i.test(verdict.text.trim())) {

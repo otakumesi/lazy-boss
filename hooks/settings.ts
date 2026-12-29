@@ -2,7 +2,7 @@ import type { EngineInterface } from 'claude-code'
 
 import type { Language } from '../types'
 
-type Settings = { language: Language | null; askFirst: string[] | null }
+type Settings = { language: Language | null; askFirst: string[] | null; judge: 'haiku' | 'sonnet' }
 
 const ASK_FIRST = [
   'deleting or overwriting anything that cannot be restored',
@@ -14,14 +14,15 @@ const ASK_FIRST = [
 export async function readSettings($: EngineInterface): Promise<Settings> {
   try {
     const saved: unknown = JSON.parse(await $.fs.read(`${await $.env.get('HOME')}/.claude/lazy-boss/config.json`))
-    const { language, askFirst } = saved as Record<string, unknown>
+    const { language, askFirst, judge } = saved as Record<string, unknown>
 
     return {
       language: language === 'ja' || language === 'en' ? language : null,
       askFirst: Array.isArray(askFirst) && askFirst.length > 0 ? askFirst.map(String) : null,
+      judge: judge === 'sonnet' ? 'sonnet' : 'haiku',
     }
   } catch {
-    return { language: null, askFirst: null }
+    return { language: null, askFirst: null, judge: 'haiku' }
   }
 }
 

@@ -14,6 +14,7 @@ import (
 type settings struct {
 	Language string   `json:"language,omitempty"`
 	AskFirst []string `json:"askFirst,omitempty"`
+	Judge    string   `json:"judge,omitempty"`
 }
 
 type config struct {
