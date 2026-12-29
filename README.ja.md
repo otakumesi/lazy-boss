@@ -51,7 +51,7 @@ Software Factory を建てるほどではないけれど、楽はしたい。そ
 
 Codex と Antigravity の CLI（`agy`）でも、「返事待ちは？」と聞けます。「任せる」と「選択肢を持ってきて」も使えます。簡単に試しただけなので、うまく動かないことがあります。
 
-**Codex**：インストールして新しいセッションを始め、`/hooks` でプラグインのフックを許可します。
+**Codex**：インストールして新しいセッションを始め、`/hooks` でプラグインのフックを許可します。更新のたびに、もう一度許可が必要です。
 
 ```
 codex plugin marketplace add otakumesi/lazy-boss

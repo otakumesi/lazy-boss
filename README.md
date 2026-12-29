@@ -51,7 +51,7 @@ These are instructions to Claude, not a lock. Claude Code's own permission promp
 
 You can also ask "what is waiting for me?" in Codex or the Antigravity CLI (`agy`), and "Your call" and "Bring me options" work there too. Only tried briefly, so expect rough edges.
 
-**Codex**: install it, start a new session, and approve the plugin's hook in `/hooks`.
+**Codex**: install it, start a new session, and approve the plugin's hook in `/hooks`. Codex asks again after each update.
 
 ```
 codex plugin marketplace add otakumesi/lazy-boss
