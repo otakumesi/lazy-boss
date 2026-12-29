@@ -11,10 +11,11 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"unicode"
 )
 
 var (
-	sessionID = regexp.MustCompile(`^[0-9a-f]{8}[0-9a-f-]*$`)
+	sessionID = regexp.MustCompile(`^[0-9a-f]{8}[0-9a-f-]{0,28}$`)
 	paneID    = regexp.MustCompile(`"pane_id": ?"([^"]+)"`)
 )
 
@@ -122,6 +123,16 @@ func runningOn(home, id string) (pid, tty string) {
 
 type located struct{ ID, Cwd string }
 
+func (s located) check() error {
+	if !sessionID.MatchString(s.ID) {
+		return fmt.Errorf("not a session ID: %q", s.ID)
+	}
+	if !filepath.IsAbs(s.Cwd) || strings.ContainsFunc(s.Cwd, unicode.IsControl) {
+		return fmt.Errorf("not opening %s: its folder name is not safe to pass to a terminal: %q", s.ID, s.Cwd)
+	}
+	return nil
+}
+
 func locate(home, id string) (found located, err error) {
 	paths, err := filepath.Glob(filepath.Join(projectsDir(home), "*", id+"*.jsonl"))
 	if err != nil || len(paths) == 0 {
@@ -149,15 +160,15 @@ func read(home, id string, hosts []string) (string, error) {
 		}
 		return strings.Join(s.recent, "\n\n"), nil
 	}
-	problems := fmt.Errorf("no session starts with %s", id)
-	for _, host := range hosts {
-		out, err := runHelper(host, "read "+id, nil)
-		if err == nil {
-			return string(out), nil
-		}
-		problems = errors.Join(problems, fmt.Errorf("%s: %w", host, err))
+	host, full, err := listedOn(home, id, hosts)
+	if err != nil {
+		return "", err
 	}
-	return "", problems
+	out, err := runHelper(host, "read "+full, nil)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", host, err)
+	}
+	return string(out), nil
 }
 
 func resumeInHerdr(host string, s located, space string) error {
@@ -206,6 +217,9 @@ func find(home, id, space string, hosts []string) (place, error) {
 		return place{}, err
 	}
 	if s.ID != "" {
+		if err := s.check(); err != nil {
+			return place{}, err
+		}
 		if inHerdr(" "+strings.Join(os.Environ(), " ")) && has("herdr") {
 			return place{"closed; resume in a new herdr tab in " + s.Cwd, func() error { return resumeInHerdr("", s, space) }}, nil
 		}
@@ -230,6 +244,9 @@ func find(home, id, space string, hosts []string) (place, error) {
 		}
 		if s.ID == "" {
 			continue
+		}
+		if err := s.check(); err != nil {
+			return place{}, fmt.Errorf("%s: %w", host, err)
 		}
 		if _, err := herdr(host, "--version"); err == nil {
 			return place{"not in herdr; resume in a new herdr tab on " + host + " in " + s.Cwd, func() error { return resumeInHerdr(host, s, space) }}, nil

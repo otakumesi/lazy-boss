@@ -9,7 +9,7 @@ Answer in the user's language. Everything goes through the `lazy-boss` command.
 ## What is waiting
 
 1. Run `lazy-boss list`. If it says `not set up`, end the report with one line telling the user that `/lazy-boss:init` sets where to collect from, notifications, what Claude must ask first, and the language.
-2. The command matches phrases, so verify each row before showing it: read the end of its conversation with `lazy-boss read <first 8 characters>`, one session per call; it also reaches sessions on servers. Drop rows that ask nothing. Where a row asks for an approval or an action, check with read-only commands whether it is still needed. Done when every row is confirmed, dropped, or marked "unverified".
+2. The command matches phrases, so verify each row before showing it: read the end of its conversation with `lazy-boss read <first 8 characters>`, one session per call; it also reaches sessions on servers, once `list` or `spaces` has shown them. Drop rows that ask nothing. Where a row asks for an approval or an action, check with read-only commands whether it is still needed. Done when every row is confirmed, dropped, or marked "unverified".
 3. Report, in this order:
    - **Waiting**: what to decide, the options, what that session recommends, how long it has waited, the session's title and first 8 characters of its ID, and a draft reply
    - **Contradictions**: where a session's claim and the real files or systems disagree

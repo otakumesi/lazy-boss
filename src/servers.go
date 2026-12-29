@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 )
 
 const version = "0.3.0"
@@ -19,12 +21,34 @@ const remoteBinary = ".claude/" + plugin + "/" + plugin + "-" + version
 
 var hostName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.@-]*$`)
 
-func quote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+var outsideQuotes = strings.NewReplacer(`'`, `'\''`, `\`, `'\\'`)
+
+// fish, unlike POSIX shells, reads a backslash inside single quotes as an escape.
+func quote(s string) string { return "'" + outsideQuotes.Replace(s) + "'" }
+
+const (
+	answerTime = time.Minute
+	uploadTime = 5 * time.Minute
+)
 
 func ssh(host, command string, stdin []byte) ([]byte, error) {
-	cmd := exec.Command("ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", host, command)
+	return sshWithin(answerTime, host, command, stdin)
+}
+
+func sshWithin(limit time.Duration, host, command string, stdin []byte) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", host, command)
 	cmd.Stdin = bytes.NewReader(stdin)
-	return output(cmd)
+	cmd.WaitDelay = time.Second
+	out, err := output(cmd)
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("no answer from %s within %s", host, limit)
+	}
+	if errors.Is(err, exec.ErrWaitDelay) {
+		err = nil
+	}
+	return out, err
 }
 
 func output(cmd *exec.Cmd) ([]byte, error) {
@@ -72,7 +96,7 @@ func install(host string) error {
 		return err
 	}
 	dir := filepath.Dir(remoteBinary)
-	_, err = ssh(host, fmt.Sprintf("mkdir -p %s && cat > %s.new && chmod 755 %[2]s.new && rm -f %[1]s/%[3]s-[0-9]*[0-9] && mv %[2]s.new %[2]s",
+	_, err = sshWithin(uploadTime, host, fmt.Sprintf("mkdir -p %s && cat > %s.new && chmod 755 %[2]s.new && rm -f %[1]s/%[3]s-[0-9]*[0-9] && mv %[2]s.new %[2]s",
 		dir, remoteBinary, plugin), data)
 	return err
 }

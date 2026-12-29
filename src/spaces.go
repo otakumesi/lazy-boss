@@ -116,6 +116,7 @@ func listSpaces(home string) error {
 		wg.Go(func() { found[i], failed[i] = herdrSpaces(host) })
 	}
 	wg.Wait()
+	seen := listed{}
 	for i, host := range hosts {
 		name := host
 		if host == "" {
@@ -130,6 +131,7 @@ func listSpaces(home string) error {
 		for _, s := range found[i] {
 			fmt.Printf("%s  %s  [%s]\n", s.ID, s.Label, name)
 			for _, one := range s.Sessions {
+				seen.add(host, one.ID)
 				title := one.Title
 				if host == "" {
 					if t := titleOf(home, one.ID); t != "" {
@@ -147,7 +149,7 @@ func listSpaces(home string) error {
 			}
 		}
 	}
-	return nil
+	return seen.save(home)
 }
 
 func tabName(host, id string) (string, error) {

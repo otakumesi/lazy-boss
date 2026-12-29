@@ -51,6 +51,10 @@ func list(home string, now time.Time) error {
 		fmt.Println("not set up: showing this machine only; /lazy-boss:init sets where to collect from, notifications, what Claude must ask first, and the language")
 	}
 	sum, failed := scanAll(home, c.Servers)
+	seen := listed{}
+	for _, q := range sum.Questions {
+		seen.add(q.Host, q.ID)
+	}
 	open, held := c.split(sum.Questions)
 	slices.SortFunc(open, func(a, b question) int { return a.Asked.Compare(b.Asked) })
 	fmt.Printf("waiting: %d\n", len(open))
@@ -68,7 +72,7 @@ func list(home string, now time.Time) error {
 	for _, name := range slices.Sorted(maps.Keys(failed)) {
 		fmt.Printf("\nnot fully checked: %s: %v\n", name, failed[name])
 	}
-	return nil
+	return seen.save(home)
 }
 
 func change(home string, edit func(*config)) error {

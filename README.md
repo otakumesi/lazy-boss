@@ -83,7 +83,7 @@ Collecting questions, draft replies, the list of choices and notifications need 
 ## 🔍 What it reads and writes
 
 - It reads the session logs under `~/.claude/projects`, and finds questions by their wording, in English and Japanese. Claude then checks each one.
-- Your settings stay in `~/.claude/lazy-boss/config.json`.
+- Your settings stay in `~/.claude/lazy-boss/config.json`. The IDs of the sessions that your servers listed are kept beside it in `listed.json`. When Claude reads a conversation on a server, one of these IDs is all it sends there.
 - If you choose a server, a helper program is copied to `~/.claude/lazy-boss/` there. Session titles and possible questions come back over ssh. To check whether one is still waiting, Claude also reads the last few messages of that session.
 - If you turn notifications on, a LaunchAgent checks every 15 minutes, without using Claude. You get one notification after 30 minutes without typing in any session, and at most one every 3 hours while you are typing.
 
