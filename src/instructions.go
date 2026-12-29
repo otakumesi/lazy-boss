@@ -28,6 +28,11 @@ func (s settings) applyTo(text string) string {
 	return text
 }
 
+// By default Codex shows the model only the names of skills, without their descriptions.
+const whichSkill = `
+When the user asks what is waiting for them or how all their sessions stand (返事待ちは？), to open another session, to put one on hold, or to arrange sessions, use the lazy-boss:status skill. To set lazy-boss up or change its settings, use the lazy-boss:init skill.
+`
+
 func draftPath(home string) string { return filepath.Join(stateDir(home), "draft") }
 
 // The plugin's own folder changes with each version; an editor setting needs a path that stays.
@@ -52,7 +57,7 @@ func instruct(home, agent string) error {
 	if err != nil {
 		return err
 	}
-	told := c.applyTo(string(text))
+	told := c.applyTo(string(text)) + whichSkill
 	if agent == "agy" {
 		err = encode(object{"injectSteps": []object{{"systemMessage": object{"systemMessage": told}}}})
 	} else {
