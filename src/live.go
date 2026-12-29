@@ -12,7 +12,7 @@ import (
 
 type live struct {
 	Host, ID, Project, Title, Status, Ending string
-	Since                                    time.Time
+	Since, Spoke                             time.Time
 }
 
 func liveSessions(home string) (list []live) {
@@ -26,7 +26,7 @@ func liveSessions(home string) (list []live) {
 		if readJSON(path, &s) != nil || s.Kind != "interactive" || !sessionID.MatchString(s.SessionID) || syscall.Kill(s.Pid, 0) != nil {
 			continue
 		}
-		list = append(list, live{"", s.SessionID, filepath.Base(s.Cwd), s.Name, s.Status, "", time.UnixMilli(s.StatusUpdatedAt)})
+		list = append(list, live{"", s.SessionID, filepath.Base(s.Cwd), s.Name, s.Status, "", time.UnixMilli(s.StatusUpdatedAt), time.Time{}})
 	}
 	return
 }

@@ -214,16 +214,15 @@ func scan(home string) (sum summary, problems error) {
 			continue
 		}
 		id := strings.TrimSuffix(filepath.Base(path), ".jsonl")
+		undecided := s.judge(home, id)
 		for i := range sum.Live {
-			if sum.Live[i].ID == id {
-				sum.Live[i].Ending = s.ending
+			if l := &sum.Live[i]; l.ID == id && l.Status == "idle" && undecided {
+				l.Ending = s.ending
+				l.Spoke, _ = time.Parse(time.RFC3339, s.spoke)
 			}
 		}
 		if t, err := time.Parse(time.RFC3339, s.lastInput); err == nil && t.After(sum.LastInput) {
 			sum.LastInput = t
-		}
-		if s.ask == "" {
-			s.asked, s.ask = judgedAsk(home, id, s)
 		}
 		if s.ask == "" {
 			continue

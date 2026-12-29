@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -25,13 +27,16 @@ func TestJudgedMessageWaitsUntilAnswered(t *testing.T) {
 	if waits(reports) {
 		t.Error("waiting before it was judged")
 	}
-	if err := recordNeedsUser(home, one, "soon"); err == nil {
-		t.Error("took a bad time")
+	const at = "1767225661000"
+	for _, bad := range [][3]string{{one, "yes", "soon"}, {"../x", "yes", at}, {one[:8], "yes", at}, {one, "maybe", at}} {
+		if judged(home, bad[0], bad[1], bad[2], nil) == nil {
+			t.Errorf("took %v", bad)
+		}
 	}
-	if err := recordNeedsUser(home, "../x", "1"); err == nil {
-		t.Error("took a bad ID")
+	if err := judged(home, one, "yes", at, nil); err != nil {
+		t.Fatal(err)
 	}
-	if err := recordNeedsUser(home, one, "1767225661000"); err != nil {
+	if err := judged(home, one, "no", "1767225660000", nil); err != nil {
 		t.Fatal(err)
 	}
 	later := `{"type":"assistant","timestamp":"2026-01-01T00:03:00Z","message":{"content":[{"type":"text","text":"Still working."}]}}`
@@ -40,6 +45,34 @@ func TestJudgedMessageWaitsUntilAnswered(t *testing.T) {
 	}
 	if waits(reports, replies) || waits(reports, replies, later) || waits(typesUs, reports) {
 		t.Error("an old verdict was used")
+	}
+}
+
+func TestOnlyUndecidedEndingsAreShown(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	write := func(path, data string) {
+		if err := replaceFile(filepath.Join(home, ".claude", path), []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ending := func(status string) string {
+		write("sessions/1.json", fmt.Sprintf(`{"pid":%d,"sessionId":%q,"kind":"interactive","status":%q}`, os.Getpid(), one, status))
+		sum, err := scan(home)
+		if err != nil || len(sum.Live) != 1 {
+			t.Fatalf("%+v, %v", sum, err)
+		}
+		return sum.Live[0].Ending
+	}
+	write("projects/p/"+one+".jsonl", reports+"\n")
+	if ending("idle") != "Still working." || ending("busy") != "" {
+		t.Error("want the ending of an idle session only")
+	}
+	if err := judged(home, one, "no", "1767225660000", nil); err != nil {
+		t.Fatal(err)
+	}
+	if ending("idle") != "" {
+		t.Error("a judged ending was shown again")
 	}
 }
 

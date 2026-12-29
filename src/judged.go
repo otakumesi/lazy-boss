@@ -22,28 +22,58 @@ func worthJudging(home, message string) (bool, error) {
 	return askIn(message) == "", nil
 }
 
-func recordNeedsUser(home, id, endedAt string) error {
-	ms, err := strconv.ParseInt(endedAt, 10, 64)
-	if err != nil {
-		return err
-	}
-	if !sessionID.MatchString(id) {
-		return errors.New("not a session ID: " + id)
-	}
-	return writeJSON(judgedPath(home, id), time.UnixMilli(ms))
+type verdict struct {
+	EndedAt   time.Time
+	NeedsUser bool
 }
 
-func judgedAsk(home, id string, s *session) (asked, ask string) {
-	if s.ending == "" || s.reporting {
-		return "", ""
+func recordVerdict(home, id string, v verdict) error {
+	var last verdict
+	if readJSON(judgedPath(home, id), &last) == nil && last.EndedAt.After(v.EndedAt) {
+		return nil
+	}
+	return writeJSON(judgedPath(home, id), v)
+}
+
+func judged(home, id, answer, endedAt string, hosts []string) error {
+	ms, err := strconv.ParseInt(endedAt, 10, 64)
+	if err != nil || ms <= 0 {
+		return errors.New("not a time in milliseconds: " + endedAt)
+	}
+	if !sessionID.MatchString(id) || len(id) != 36 {
+		return errors.New("not a full session ID: " + id)
+	}
+	if answer != "yes" && answer != "no" {
+		return errors.New("say yes or no, not " + answer)
+	}
+	if paths, _ := filepath.Glob(filepath.Join(projectsDir(home), "*", id+".jsonl")); len(paths) == 0 {
+		if host, _, err := listedOn(home, id, hosts); err == nil {
+			_, err := runHelper(host, "judged "+id+" "+answer+" "+endedAt, nil)
+			return err
+		}
+	}
+	return recordVerdict(home, id, verdict{time.UnixMilli(ms), answer == "yes"})
+}
+
+func verdictOn(home, id string, spoke time.Time) (needsUser, known bool) {
+	var v verdict
+	if readJSON(judgedPath(home, id), &v) != nil || v.EndedAt.Before(spoke) {
+		return false, false
+	}
+	return v.NeedsUser, true
+}
+
+func (s *session) judge(home, id string) (undecided bool) {
+	if s.ask != "" || s.ending == "" || s.reporting {
+		return false
 	}
 	spoke, err := time.Parse(time.RFC3339, s.spoke)
 	if err != nil {
-		return "", ""
+		return false
 	}
-	var endedAt time.Time
-	if readJSON(judgedPath(home, id), &endedAt) != nil || endedAt.Before(spoke) {
-		return "", ""
+	needsUser, known := verdictOn(home, id, spoke)
+	if needsUser {
+		s.asked, s.ask = s.spoke, s.ending
 	}
-	return s.spoke, s.ending
+	return !known
 }

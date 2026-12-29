@@ -514,7 +514,7 @@ test('an answer with no question phrase is judged by a small model, once', async
   on('command.register', () => ({ value: { command: 'reply' } }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
   on('process.run', (_, e) => {
-    if (e.argv[1] === 'needs-user') {
+    if (e.argv[1] === 'judged') {
       noted.push(e.argv.slice(1).join(' '))
     }
 
@@ -535,18 +535,22 @@ test('an answer with no question phrase is judged by a small model, once', async
   await finish(true)
   expect(judged).toEqual(['haiku'])
   expect(noted.length).toBe(1)
-  expect(noted[0]).toMatch(/^needs-user s0 \d+$/)
+  expect(noted[0]).toMatch(/^judged s0 yes \d+$/)
 
   reply = 'no'
   await finish(true)
-  expect(noted.length).toBe(1)
+  expect(noted[1]).toMatch(/^judged s0 no \d+$/)
+
+  reply = 'I cannot tell'
+  await finish(true)
+  expect(noted.length).toBe(2)
 
   settings = '{"judge":"sonnet"}'
   await finish(true)
-  expect(judged).toEqual(['haiku', 'haiku', 'sonnet'])
+  expect(judged).toEqual(['haiku', 'haiku', 'haiku', 'sonnet'])
 
   worth = 'false'
   await finish(true)
   await finish(false)
-  expect(judged.length).toBe(3)
+  expect(judged.length).toBe(4)
 })

@@ -23,6 +23,7 @@ const usage = `usage:
   lazy-boss unhold NAME
   lazy-boss done ID                 hide the current question of a session
   lazy-boss server add|remove HOST  also collect from an ssh host
+  lazy-boss judged ID yes|no TIME   whether the answer that ended at TIME needs the user, as list offers it
   lazy-boss judge haiku|sonnet      which model checks an answer with no clear question
   lazy-boss ask-first THING...      what Claude must never do without asking ("default", or "everything")
   lazy-boss language auto|en|ja     auto follows the language you write in
@@ -83,7 +84,7 @@ func list(home string, now time.Time) error {
 		fmt.Printf("  %s  %s  [%s, %s]  %s for %s\n", l.ID[:min(8, len(l.ID))], clean(l.Title, 80), clean(l.Project, 40), host,
 			clean(l.Status, 20), english.waited(now.Sub(l.Since)))
 		if l.Ending != "" {
-			fmt.Println("    " + clean(l.Ending, 300))
+			fmt.Printf("    not judged: %s\n    lazy-boss judged %s yes|no %d\n", clean(l.Ending, 300), l.ID, l.Spoke.UnixMilli())
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(held)) {
@@ -174,8 +175,12 @@ func command(args []string) error {
 			return err
 		}
 		return encode(worth)
-	case is(3, "needs-user"):
-		return recordNeedsUser(home, args[1], args[2])
+	case is(4, "judged"):
+		c, err := readConfig(home)
+		if err != nil {
+			return err
+		}
+		return judged(home, args[1], args[2], args[3], c.Servers)
 	case is(1, "waiting"):
 		rows, err := waiting(home, now)
 		if err != nil {
