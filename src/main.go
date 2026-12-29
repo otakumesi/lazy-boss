@@ -15,7 +15,10 @@ import (
 const usage = `usage:
   lazy-boss list                    questions waiting for a reply, oldest first
   lazy-boss read ID                 the end of that session's conversation
-  lazy-boss open [-n] ID            go to that session (-n: only say where it is)
+  lazy-boss open [-n] ID [SPACE]    go to that session (-n: only say where it is; SPACE: the herdr space to resume it in)
+  lazy-boss spaces                  herdr spaces and the sessions in them
+  lazy-boss spaces asked ID...      remember that the user was asked how to arrange these sessions
+  lazy-boss move ID SPACE           move an open session to a herdr space, by ID or name; an unknown name makes a new one
   lazy-boss hold NAME REASON        hide a project folder name or a session ID until unhold
   lazy-boss unhold NAME
   lazy-boss done ID                 hide the current question of a session
@@ -154,8 +157,40 @@ func command(args []string) error {
 			fmt.Println(text)
 		}
 		return err
-	case is(2, "open"), is(3, "open", "-n"):
-		id := args[len(args)-1]
+	case is(1, "spaces"):
+		return listSpaces(home)
+	case len(args) > 2 && args[0] == "spaces" && args[1] == "asked":
+		for _, id := range args[2:] {
+			if !sessionID.MatchString(id) {
+				return errors.New("give at least the first 8 characters of each session ID")
+			}
+		}
+		return change(home, func(c *config) {
+			for _, id := range args[2:] {
+				if !c.askedAbout(id) {
+					c.SpacesAsked = append(c.SpacesAsked, id)
+				}
+			}
+		})
+	case is(3, "move"):
+		if !sessionID.MatchString(args[1]) {
+			return errors.New("give at least the first 8 characters of the session ID")
+		}
+		c, err := readConfig(home)
+		if err != nil {
+			return err
+		}
+		return move(args[1], args[2], c.Servers)
+	case len(args) > 1 && args[0] == "open":
+		rest := args[1:]
+		onlySay := rest[0] == "-n"
+		if onlySay {
+			rest = rest[1:]
+		}
+		if len(rest) < 1 || len(rest) > 2 {
+			return errors.New(usage)
+		}
+		id, space := rest[0], strings.Join(rest[1:], "")
 		if !sessionID.MatchString(id) {
 			return errors.New("give at least the first 8 characters of the session ID")
 		}
@@ -163,12 +198,12 @@ func command(args []string) error {
 		if err != nil {
 			return err
 		}
-		p, err := find(home, id, c.Servers)
+		p, err := find(home, id, space, c.Servers)
 		if err != nil {
 			return err
 		}
 		fmt.Println(p.where)
-		if p.move == nil || len(args) == 3 {
+		if p.move == nil || onlySay {
 			return nil
 		}
 		return p.move()

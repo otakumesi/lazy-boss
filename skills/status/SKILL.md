@@ -1,7 +1,7 @@
 ---
 name: status
-description: Shows which Claude Code sessions, across all projects, are waiting for the user's reply, and opens one of them. Use when the user asks what is waiting for them or how all their sessions stand (返事待ちは？, セッション全体で今どうなってる？), asks to open or jump to another session (〇〇のセッションを開いて), or wants a waiting session put on hold. For the progress of the current project alone, answer directly.
-allowed-tools: Bash(lazy-boss list), Bash(lazy-boss read *)
+description: Shows which Claude Code sessions, across all projects, are waiting for the user's reply, opens one of them, and arranges open sessions into herdr spaces by the work they belong to. Use when the user asks what is waiting for them or how all their sessions stand (返事待ちは？, セッション全体で今どうなってる？), asks to open or jump to another session (〇〇のセッションを開いて), wants a waiting session put on hold, or asks to tidy up or group sessions (セッションを整理して). For the progress of the current project alone, answer directly.
+allowed-tools: Bash(lazy-boss list), Bash(lazy-boss read *), Bash(lazy-boss spaces), Bash(lazy-boss spaces asked *)
 ---
 
 Answer in the user's language. Everything goes through the `lazy-boss` command.
@@ -15,6 +15,7 @@ Answer in the user's language. Everything goes through the `lazy-boss` command.
    - **Contradictions**: where a session's claim and the real files or systems disagree
    - **On hold**: one line
    - Anything `not fully checked`, such as a server that did not answer
+   - **Mixed spaces**, only when there is something new to propose: see "Arrange sessions"
 
 A long wait may be deliberate. Ask only whether to keep it in the list, put it on hold, or drop it because it needs no reply, then record the answer: `lazy-boss hold <project folder or ID> "<reason>"`, or `lazy-boss done <ID>` when no reply is needed any more. `unhold` when the reason is gone.
 
@@ -23,3 +24,16 @@ The user answers in the session that asked. Say so beside each draft, and offer 
 ## Open a session
 
 `lazy-boss open <first 8 characters>` switches the user's screen, so run it when they ask to go there. `-n` only says where the session is. When it prints a command or a terminal instead of switching, pass that on.
+
+If `-n` says the session would `resume in a new herdr tab`, choose the space first: run `lazy-boss spaces`, then `lazy-boss open <ID> <space ID>` with the space on that machine that holds the same work. If there is none, give a short name for the work instead of the ID, and a new space is made.
+
+## Arrange sessions
+
+`lazy-boss spaces` shows each herdr space and its sessions. A space is mixed when its sessions belong to different pieces of work. Judge by what the sessions are about, not by folder: one folder can hold several pieces of work, and one piece of work can span folders. When titles do not settle it, use `lazy-boss read`. Closely related sessions belong together; when in doubt, leave them.
+
+- **At the end of "What is waiting"**: look only at spaces with two or more sessions, at least one not marked `asked`, and propose moving only sessions that are not marked. If nothing is mixed, say nothing about spaces.
+- **When the user asks to arrange sessions**: look at every space, `asked` or not. If nothing is mixed, say so.
+
+Show, for each mixed space, which session would go to which space (an existing one on the same machine, or a new one with a name for the work) and which stay, and ask once whether to do it. As you ask, run `lazy-boss spaces asked <ID>...` with every session in those spaces, so that a refusal or silence is not followed by the same question.
+
+Once the user agrees, run `lazy-boss move <ID> <space ID or new name>` for each. The sessions keep running, and the user's screen does not switch.

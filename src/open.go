@@ -160,7 +160,7 @@ func read(home, id string, hosts []string) (string, error) {
 	return "", problems
 }
 
-func resumeInHerdr(host string, s located) error {
+func resumeInHerdr(host string, s located, space string) error {
 	if host == "" {
 		if _, err := os.Stat(s.Cwd); err != nil {
 			return err
@@ -168,7 +168,7 @@ func resumeInHerdr(host string, s located) error {
 	} else if _, err := ssh(host, "timeout 10 test -d "+quote(s.Cwd), nil); err != nil {
 		return fmt.Errorf("%s cannot see the working folder %s", host, s.Cwd)
 	}
-	created, err := herdr(host, "tab", "create", "--cwd", s.Cwd, "--focus")
+	created, err := newTab(host, s.Cwd, space)
 	if err != nil {
 		return err
 	}
@@ -180,7 +180,7 @@ func resumeInHerdr(host string, s located) error {
 	return errors.Join(err, showHerdr(host))
 }
 
-func find(home, id string, hosts []string) (place, error) {
+func find(home, id, space string, hosts []string) (place, error) {
 	herdrPlace := func(host, pane, name string) place {
 		return place{"open in herdr on " + name, func() error {
 			if _, err := herdr(host, "agent", "focus", pane); err != nil {
@@ -207,7 +207,7 @@ func find(home, id string, hosts []string) (place, error) {
 	}
 	if s.ID != "" {
 		if inHerdr(" "+strings.Join(os.Environ(), " ")) && has("herdr") {
-			return place{"closed; resume in a new herdr tab in " + s.Cwd, func() error { return resumeInHerdr("", s) }}, nil
+			return place{"closed; resume in a new herdr tab in " + s.Cwd, func() error { return resumeInHerdr("", s, space) }}, nil
 		}
 		command := "cd " + quote(s.Cwd) + " && claude --resume " + s.ID
 		if app := lastUsedTerminal(); app != nil {
@@ -232,7 +232,7 @@ func find(home, id string, hosts []string) (place, error) {
 			continue
 		}
 		if _, err := herdr(host, "--version"); err == nil {
-			return place{"not in herdr; resume in a new herdr tab on " + host + " in " + s.Cwd, func() error { return resumeInHerdr(host, s) }}, nil
+			return place{"not in herdr; resume in a new herdr tab on " + host + " in " + s.Cwd, func() error { return resumeInHerdr(host, s, space) }}, nil
 		}
 		return place{"on " + host + "; if it is closed, run: ssh -t " + host + " " + quote("cd "+quote(s.Cwd)+" && claude --resume "+s.ID), nil}, nil
 	}

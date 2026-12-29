@@ -12,7 +12,7 @@ You don't need a whole software factory. You just want an easier life.
 
 Claude makes the routine decisions and stops only when it needs you. You can see the questions from all your sessions in one list, each with options and a drafted reply. It never answers for you.
 
-**[herdr](https://herdr.dev) is recommended for jumping between sessions.** It is a terminal multiplexer for coding agents, and with it jumping works the same way in any terminal, on your Mac and on servers. Without herdr, you can jump on your Mac in Otty, Terminal, iTerm2 or Ghostty, but only Otty has had much testing. Everything else works without any of these.
+**[herdr](https://herdr.dev) is recommended for jumping between sessions.** It is a terminal multiplexer for coding agents, and with it jumping works the same way in any terminal, on your Mac and on servers. Without herdr, you can jump on your Mac in Otty, Terminal, iTerm2 or Ghostty, but only Otty has had much testing. Arranging sessions needs herdr. Everything else works without any of these.
 
 The plugin is for Claude Code. If you use another agent, or don't want a plugin, you can [copy the instructions](#-without-the-plugin) and get part of it: your agent makes routine decisions and reports them, and asks with options and a draft reply. Collecting questions, jumping to sessions and notifications need the plugin.
 
@@ -20,7 +20,7 @@ The plugin is for Claude Code. If you use another agent, or don't want a plugin,
 
 1. **"Your call."** Fewer questions. Claude goes ahead with the option it recommends, and at the end lists every choice it made: where, the options, what it chose and why. Press Tab to load that list into your prompt box, with an arrow (→) after each choice, and write after the arrow only where you want a change.
 2. **"Bring me options."** Easy to answer. Anything left to you comes with options, a recommendation, the numbers that matter (such as cost or time), and a draft reply in your prompt box. Fill in the `{{blanks}}` and press Enter.
-3. **"Wake me if you need me."** All in one place. Ask "what is waiting for me?" in any session to see the questions from all of them, on this Mac and on your ssh servers, even in sessions you have closed. "Open the session about X" takes you there. You can also get a notification once you stop typing for a while.
+3. **"Wake me if you need me."** All in one place. Ask "what is waiting for me?" in any session to see the questions from all of them, on this Mac and on your ssh servers, even in sessions you have closed. "Open the session about X" takes you there. In herdr, it can also arrange your sessions into spaces by the work they belong to. You can also get a notification once you stop typing for a while.
 
 The first two are on **in every session** as soon as you install the plugin. Unless you change the list, Claude always asks before:
 
@@ -69,7 +69,7 @@ Edit the list of things to ask about first as you like. The instructions are in 
 | --- | --- |
 | Claude Code, on a Mac | Everything. Built and tested with 2.1.358 |
 | `ssh <host>` without typing a password | Collecting from a server. The server can be Linux or Mac. Install the plugin there too if you want "Your call" and "Bring me options" on the server; what Claude must ask first and the language are copied from your Mac |
-| [herdr](https://herdr.dev), recommended | Jumping straight to a session, on this Mac or on a server, and resuming closed sessions in a new herdr tab when you ask from herdr. If herdr is in a terminal not listed below, bring that terminal to the front yourself. Without herdr on a server, you get the `ssh` command to run instead. Tested with 0.7.3 and 0.8.0 |
+| [herdr](https://herdr.dev), recommended | Jumping straight to a session, on this Mac or on a server, and, when you ask from herdr, resuming closed sessions in a new tab of the space that holds the same work, or in a new space if there is none. If herdr is in a terminal not listed below, bring that terminal to the front yourself. Without herdr on a server, you get the `ssh` command to run instead. Tested with 0.7.3 and 0.8.0 |
 | Otty, Terminal, iTerm2 or Ghostty | Without herdr: jumping straight to an open tab on this Mac, and resuming a closed session in the terminal you used last. With herdr: bringing it to the front. Otty 1.6.5 is the one in daily use; Terminal 2.15, iTerm2 3.7.11 and Ghostty 1.4.0 have only had a quick check. For those three, macOS may ask once whether to allow control of the app. Notifications come from Otty if it is open, otherwise from Script Editor |
 
 Collecting questions, draft replies, the list of choices and notifications need none of these apps.
@@ -78,6 +78,7 @@ Collecting questions, draft replies, the list of choices and notifications need 
 
 - `/reply` brings the last draft back; `/reply off` stops drafts, and `/reply on` starts them again
 - "Put X on hold" keeps a session or project out of the list until you say "take X off hold"
+- "Arrange my sessions" finds herdr spaces that mix different pieces of work and proposes how to split them. Nothing moves until you agree, and the sessions keep running. "What's waiting for me?" also asks, once, when it finds a mixed space
 
 ## 🔍 What it reads and writes
 

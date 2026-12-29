@@ -83,6 +83,13 @@ func (s *session) keep(who, at, text string) {
 	s.recent = s.recent[max(0, len(s.recent)-recentKept):]
 }
 
+func (s *session) name() string {
+	if s.renamed != "" {
+		return s.renamed
+	}
+	return s.title
+}
+
 func (s *session) answered() { s.asked, s.ask, s.reporting = "", "", false }
 
 func (s *session) said(at, ask string) {
@@ -212,11 +219,8 @@ func scan(home string) (sum summary, problems error) {
 			problems = errors.Join(problems, fmt.Errorf("%s: %w", path, err))
 			continue
 		}
-		id, title := strings.TrimSuffix(filepath.Base(path), ".jsonl"), s.title
-		if s.renamed != "" {
-			title = s.renamed
-		}
-		sum.Questions = append(sum.Questions, question{asked, "", id, filepath.Base(s.cwd), title, s.ask})
+		id := strings.TrimSuffix(filepath.Base(path), ".jsonl")
+		sum.Questions = append(sum.Questions, question{asked, "", id, filepath.Base(s.cwd), s.name(), s.ask})
 	}
 	return sum, problems
 }

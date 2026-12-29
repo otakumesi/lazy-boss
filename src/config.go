@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -21,6 +22,8 @@ type config struct {
 	Servers []string             `json:"servers"`
 	Hold    map[string]string    `json:"hold"`
 	Done    map[string]time.Time `json:"done"`
+
+	SpacesAsked []string `json:"spacesAsked,omitempty"`
 }
 
 func stateDir(home string) string { return filepath.Join(home, ".claude", plugin) }
@@ -80,6 +83,10 @@ func (c config) holding(q question) (name, reason string) {
 		}
 	}
 	return "", ""
+}
+
+func (c config) askedAbout(id string) bool {
+	return slices.ContainsFunc(c.SpacesAsked, func(asked string) bool { return strings.HasPrefix(id, asked) })
 }
 
 func (c config) finished(q question) bool {
