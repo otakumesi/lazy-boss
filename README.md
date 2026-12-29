@@ -64,7 +64,7 @@ codex plugin add lazy-boss@lazy-boss
 agy plugin install https://github.com/otakumesi/lazy-boss
 ```
 
-To have Ctrl+G put the draft reply into the prompt box, start them like this, for example through an alias. The file is made when the first session starts with the plugin. When there is no draft, or the box is not empty, Ctrl+G opens your own editor.
+To have Ctrl+G put the draft reply into the prompt box, start them like this, for example through an alias. The file is made when the first session starts with the plugin. When there is no draft, or the box is not empty, Ctrl+G opens your own editor. This imitates `$.prompt.fill`, which Claude Code mods use to write into the prompt box, through the external editor.
 
 ```
 VISUAL=~/.claude/lazy-boss/draft codex

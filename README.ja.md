@@ -64,7 +64,7 @@ codex plugin add lazy-boss@lazy-boss
 agy plugin install https://github.com/otakumesi/lazy-boss
 ```
 
-Ctrl+G で返事の下書きを入力欄に入れるには、次のように起動します。エイリアスにしておくと便利です。このファイルは、プラグインを入れて最初のセッションを始めたときに作られます。下書きがないときや、入力欄に何か書いてあるときは、Ctrl+G でいつものエディタが開きます。
+Ctrl+G で返事の下書きを入力欄に入れるには、次のように起動します。エイリアスにしておくと便利です。このファイルは、プラグインを入れて最初のセッションを始めたときに作られます。下書きがないときや、入力欄に何か書いてあるときは、Ctrl+G でいつものエディタが開きます。Claude Code の Mod が入力欄に書き込むときに使う `$.prompt.fill` を、外部エディタの機能で模したものです。
 
 ```
 VISUAL=~/.claude/lazy-boss/draft codex
