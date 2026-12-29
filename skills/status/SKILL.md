@@ -13,7 +13,7 @@ Answer in the user's language. Everything goes through the `lazy-boss` command.
 3. Report, in this order:
    - **Waiting**: what to decide, the options, what that session recommends, how long it has waited, the session's title and first 8 characters of its ID, and a draft reply
    - **Contradictions**: where a session's claim and the real files or systems disagree
-   - **Running, not waiting**: one line each from `running, no question found`: the title, the machine, and `busy` (working), `idle`, or `waiting` (a permission or a choice is open on its screen, so it does need the user: put it under Waiting). Do not read these unless something points to a question. Leave the section out when there are none
+   - **Running, not waiting**: one line each from `running, no question found`: the title, the machine, and `busy` (working), `idle`, or `waiting` (a permission or a choice is open on its screen, so it does need the user: put it under Waiting). Under each is the end of its last message. The command found no question there, so judge it yourself: where it shows that nothing moves until the user acts, such as a push that was blocked, verify it with `lazy-boss read` and put it under Waiting. Do not read the others. Leave the section out when there are none
    - **On hold**: one line
    - Anything `not fully checked`, such as a server that did not answer
    - **Mixed spaces**, only when there is something new to propose: see "Arrange sessions"

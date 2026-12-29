@@ -32,7 +32,7 @@ type summary struct {
 
 type session struct {
 	cwd, title, renamed, lastInput string
-	asked, ask                     string
+	asked, ask, ending             string
 	reporting                      bool
 	dialogs                        map[string]bool
 	recent                         []string
@@ -91,7 +91,7 @@ func (s *session) name() string {
 	return s.title
 }
 
-func (s *session) answered() { s.asked, s.ask, s.reporting = "", "", false }
+func (s *session) answered() { s.asked, s.ask, s.ending, s.reporting = "", "", "", false }
 
 func (s *session) said(at, ask string) {
 	if ask != "" && !s.reporting {
@@ -148,6 +148,9 @@ func (s *session) add(line []byte) {
 			}
 		}
 		s.said(at, ask)
+		if strings.TrimSpace(text) != "" {
+			s.ending = ending(text)
+		}
 		s.keep("claude", at, text)
 	case "user":
 		text := strings.TrimSpace(plain(content))
@@ -210,6 +213,12 @@ func scan(home string) (sum summary, problems error) {
 			problems = errors.Join(problems, err)
 			continue
 		}
+		id := strings.TrimSuffix(filepath.Base(path), ".jsonl")
+		for i := range sum.Live {
+			if sum.Live[i].ID == id {
+				sum.Live[i].Ending = s.ending
+			}
+		}
 		if t, err := time.Parse(time.RFC3339, s.lastInput); err == nil && t.After(sum.LastInput) {
 			sum.LastInput = t
 		}
@@ -221,7 +230,6 @@ func scan(home string) (sum summary, problems error) {
 			problems = errors.Join(problems, fmt.Errorf("%s: %w", path, err))
 			continue
 		}
-		id := strings.TrimSuffix(filepath.Base(path), ".jsonl")
 		sum.Questions = append(sum.Questions, question{asked, "", id, filepath.Base(s.cwd), s.name(), s.ask})
 	}
 	return sum, problems

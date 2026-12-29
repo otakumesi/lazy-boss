@@ -33,7 +33,7 @@ func TestLiveSessions(t *testing.T) {
 		t.Fatalf("got %+v", all)
 	}
 	left := config{}.notWaiting(all, []question{{ID: two}})
-	if len(left) != 1 || left[0] != (live{"", one, "paper", "Draft", "idle", time.UnixMilli(1000)}) {
+	if len(left) != 1 || left[0] != (live{"", one, "paper", "Draft", "idle", "", time.UnixMilli(1000)}) {
 		t.Errorf("got %+v", left)
 	}
 	if left := (config{Hold: map[string]string{"paper": "later"}}).notWaiting(all, nil); len(left) != 0 {

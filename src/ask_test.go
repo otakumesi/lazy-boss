@@ -12,6 +12,11 @@ func TestAskIn(t *testing.T) {
 		"`判断してほしいことの書き方.md` を読みました。":          false,
 		"```\n教えてください。\n```\n以上です。":           false,
 		"お返事をいただく必要はありません。":                   false,
+		"よければ「公開して」と言ってください。":                 true,
+		"困ったら言ってください。":                        false,
+		"90%を超えたら動いている組を止めて、お返事を待ちます。":        false,
+		"作業を止めて、お返事を待っています。":                  true,
+		"問題がなければ進めます。お返事をお待ちします。":             true,
 		"Should I go ahead?":                                                   true,
 		"**Want me to push it?**":                                              true,
 		"Let me know which one you prefer.":                                    true,
@@ -25,6 +30,18 @@ func TestAskIn(t *testing.T) {
 	} {
 		if got := askIn(text) != ""; got != want {
 			t.Errorf("%q: got %v, want %v", text, got, want)
+		}
+	}
+}
+
+func TestEnding(t *testing.T) {
+	for text, want := range map[string]string{
+		"done.\n\nThe push was blocked.\n\n```decisions\na\n\nb\n```": "The push was blocked.",
+		"":         "",
+		"one line": "one line",
+	} {
+		if got := ending(text); got != want {
+			t.Errorf("%q: got %q, want %q", text, got, want)
 		}
 	}
 }

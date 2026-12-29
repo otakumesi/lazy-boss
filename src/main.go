@@ -81,6 +81,9 @@ func list(home string, now time.Time) error {
 		}
 		fmt.Printf("  %s  %s  [%s, %s]  %s for %s\n", l.ID[:min(8, len(l.ID))], clean(l.Title, 80), clean(l.Project, 40), host,
 			clean(l.Status, 20), english.waited(now.Sub(l.Since)))
+		if l.Ending != "" {
+			fmt.Println("    " + clean(l.Ending, 300))
+		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(held)) {
 		fmt.Printf("\non hold: %s: %s (%d)\n", name, c.Hold[name], len(held[name]))

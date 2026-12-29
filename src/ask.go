@@ -13,12 +13,13 @@ var (
 	notAnAsk   = []*regexp.Regexp{
 		regexp.MustCompile(`「[^「」\n]*」`),
 		regexp.MustCompile(`[^。\n]*(お返事|判断)[^。\n]*(ありません|要りません|不要です|必要はな)[^。\n]*`),
+		regexp.MustCompile(`[^。\n]*(たら|れば|場合は|ときは)[^。\n]*(止め|止ま|中断)[^。\n]*(お返事|判断)を?お?待ちます[^。\n]*`),
 		regexp.MustCompile(`判断してほしいこと[*：:\s\x{3000}]*(なし|ありません)`),
 		regexp.MustCompile(`(?i)\b(no|not|nothing|without)\b[^.,;\n]{0,20}\b(waiting (for|on) you|(your|a) (approval|decision|reply|answer|input))\b`),
 	}
 	askAnywhere = regexp.MustCompile("(?i)```reply|お返事待ち|(お返事|ご?判断)を?お?(待ち|待って|願い)|(判断して|決めて)(ほしい|いただ|ください)|承認をお願い" +
 		`|\b(waiting (for|on)|need) your (approval|decision|reply|answer|input|go-ahead)\b`)
-	askAtEnd = regexp.MustCompile(`(?i)(です|ます|ました|でしょう|ません|ましょう)か[？?。]|どうしますか|教えてください` +
+	askAtEnd = regexp.MustCompile(`(?i)(です|ます|ました|でしょう|ません|ましょう)か[？?。]|どうしますか|教えてください|と(言って|返信して|答えて|送って)ください` +
 		`|\?(["'*_)\s]|$)|\blet me know (which|whether|what|how)\b|\bplease (confirm|approve|choose|decide)\b`)
 )
 
@@ -42,6 +43,12 @@ func blankInlineCode(s string) string {
 		copy(b[m[0]:m[1]], blank(s[m[0]:m[1]]))
 	}
 	return string(b)
+}
+
+func ending(text string) string {
+	paragraphs := strings.Split(strings.TrimSpace(fence.ReplaceAllString(text, "")), "\n\n")
+	last := paragraphs[len(paragraphs)-1]
+	return last[tailStart(last, 300):]
 }
 
 func askIn(text string) string {
