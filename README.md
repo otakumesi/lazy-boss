@@ -40,13 +40,12 @@ These are instructions to Claude, not a lock. Claude Code's own permission promp
 /lazy-boss:init
 ```
 
-`/lazy-boss:init` asks five things. Run it again to change any of them.
+`/lazy-boss:init` asks four things. Run it again to change any of them.
 
 - where to collect from: local, or local + ssh
 - what Claude must never do without asking ("everything" turns "Your call" off)
 - notifications: on or off
 - language: the one you write in, always English, or always Japanese
-- which model checks answers with no clear question: Haiku (light) or Sonnet (misses fewer)
 
 ## 📋 Without the plugin
 
@@ -88,7 +87,7 @@ Collecting questions, draft replies, the list of choices and notifications need 
 - It reads the session logs under `~/.claude/projects`, and finds questions by their wording, in English and Japanese. Claude then checks each one.
 - It checks `~/.claude/sessions` to see which sessions are running.
 - For the line above the prompt, it keeps the titles of waiting sessions in `~/.claude/lazy-boss/waiting.json`, and refreshes them every 5 minutes while Claude works. A session that needs no reply can slip in.
-- When Claude finishes an answer whose wording shows no question, Haiku, or Sonnet if you choose it in `/lazy-boss:init`, judges once whether it needs you. Sonnet misses fewer but uses about 20 times as much. The model gets up to the last 3,000 characters of that answer, and this adds a little to your Claude usage. Answers it did not see are judged by the session you ask what is waiting. The results are kept in `~/.claude/lazy-boss/judged/`.
+- When Claude finishes an answer whose wording shows no question, Haiku judges once whether it needs you. `lazy-boss judge sonnet` switches to Sonnet, which misses fewer but uses about 20 times as much. The model gets up to the last 3,000 characters of that answer, and this adds a little to your Claude usage. Answers it did not see are judged by the session you ask what is waiting. The results are kept in `~/.claude/lazy-boss/judged/`.
 - Your settings stay in `~/.claude/lazy-boss/config.json`. The IDs of the sessions that your servers listed are kept beside it in `listed.json`. When Claude reads a conversation on a server, one of these IDs is all it sends there.
 - If you choose a server, a helper program is copied to `~/.claude/lazy-boss/` there. Session titles and possible questions come back over ssh. To check whether one is still waiting, Claude also reads the last few messages of that session.
 - If you turn notifications on, a LaunchAgent checks every 15 minutes, without using Claude. You get one notification after 30 minutes without typing in any session, and at most one every 3 hours while you are typing.
