@@ -10,7 +10,9 @@ English | [日本語](README.ja.md)
 
 You don't need a whole software factory. You just want an easier life.
 
-Claude makes the routine decisions and stops only when it needs you. You can see the questions from all your sessions in one list, each with options and a drafted reply. It never answers for you.
+Claude makes the routine decisions and stops only when it needs you. You can see the questions from all your sessions in one list, each with options and a drafted reply.
+
+Think of it as agents that use their own judgment, plus a **minimal Chief of Staff** that only carries messages. The agents cut down the decisions that reach you, and the Chief of Staff gathers what is left. It is not another agent running all the time: any session takes the role when you ask what is waiting. It never answers for you.
 
 **[herdr](https://herdr.dev) is recommended for jumping between sessions.** It is a terminal multiplexer for coding agents, and with it jumping works the same way in any terminal, on your Mac and on servers. Without herdr, you can jump on your Mac in Otty, Terminal, iTerm2 or Ghostty, but only Otty has had much testing. Arranging sessions needs herdr. Everything else works without any of these.
 
