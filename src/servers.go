@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const version = "0.3.0"
+const version = "0.3.1"
 
 const remoteBinary = ".claude/" + plugin + "/" + plugin + "-" + version
 
@@ -82,6 +82,14 @@ func executable() (string, error) {
 	return filepath.EvalSymlinks(self)
 }
 
+func uploadCommand(size int) string {
+	return "sh -c " + quote(fmt.Sprintf(`new=%s.$$.new
+mkdir -p %s && cat > "$new" && [ "$(wc -c < "$new")" -eq %d ] && chmod 755 "$new" && rm -f %[2]s/%[4]s-[0-9]*[0-9] && mv "$new" %[1]s && exit
+rm -f "$new"
+echo "the helper did not arrive whole" >&2
+exit 1`, remoteBinary, filepath.Dir(remoteBinary), size, plugin))
+}
+
 func install(host string) error {
 	uname, err := ssh(host, "uname -sm", nil)
 	if err != nil {
@@ -95,9 +103,7 @@ func install(host string) error {
 	if err != nil {
 		return err
 	}
-	dir := filepath.Dir(remoteBinary)
-	_, err = sshWithin(uploadTime, host, fmt.Sprintf("mkdir -p %s && cat > %s.new && chmod 755 %[2]s.new && rm -f %[1]s/%[3]s-[0-9]*[0-9] && mv %[2]s.new %[2]s",
-		dir, remoteBinary, plugin), data)
+	_, err = sshWithin(uploadTime, host, uploadCommand(len(data)), data)
 	return err
 }
 
