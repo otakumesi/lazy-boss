@@ -13,7 +13,7 @@ import (
 	"sync"
 )
 
-const version = "0.2.2"
+const version = "0.3.0"
 
 const remoteBinary = ".claude/" + plugin + "/" + plugin + "-" + version
 
