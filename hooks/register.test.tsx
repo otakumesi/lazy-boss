@@ -466,7 +466,11 @@ test('while Claude works, the other sessions waiting for a reply are shown', asy
   on('session.id', () => ({ value: 's0' }))
   on('command.register', () => ({ value: { command: 'reply' } }))
   on('process.run', (_, e) => {
-    runs.push(e.argv.slice(1).join(' '))
+    const args = e.argv.slice(1).join(' ')
+    if (args !== 'waiting') {
+      return { value: { exitCode: 0, stdout: 'false', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    }
+    runs.push(args)
 
     return { value: { exitCode: 0, stdout: JSON.stringify(found), stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
@@ -495,4 +499,47 @@ test('while Claude works, the other sessions waiting for a reply are shown', asy
   await $.turn.complete({ ...DONE, answer: 'done' })
   await clock.advance(20 * 60_000)
   expect(runs.length).toBe(2)
+})
+
+test('an answer with no question phrase is judged by a small model, once', async ($, on) => {
+  const noted: string[] = []
+  const judged: unknown[] = []
+  let worth = 'true'
+  let reply = 'Yes.'
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.id', () => ({ value: 's0' }))
+  on('command.register', () => ({ value: { command: 'reply' } }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  on('process.run', (_, e) => {
+    if (e.argv[1] === 'needs-user') {
+      noted.push(e.argv.slice(1).join(' '))
+    }
+
+    return { value: { exitCode: 0, stdout: worth, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  on('model.complete', (_, e) => {
+    judged.push(e.model)
+
+    return { value: { isAnswered: true, text: reply, usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }
+  })
+  const clock = mock.clock(on)
+  const finish = async (isInteractive: boolean) => {
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive })
+    await $.turn.complete({ ...DONE, answer: 'The push was blocked.' })
+    await clock.settle()
+  }
+
+  await finish(true)
+  expect(judged).toEqual(['haiku'])
+  expect(noted.length).toBe(1)
+  expect(noted[0]).toMatch(/^needs-user s0 \d+$/)
+
+  reply = 'no'
+  await finish(true)
+  expect(noted.length).toBe(1)
+
+  worth = 'false'
+  await finish(true)
+  await finish(false)
+  expect(judged.length).toBe(2)
 })

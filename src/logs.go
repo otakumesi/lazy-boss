@@ -32,7 +32,7 @@ type summary struct {
 
 type session struct {
 	cwd, title, renamed, lastInput string
-	asked, ask, ending             string
+	asked, ask, ending, spoke      string
 	reporting                      bool
 	dialogs                        map[string]bool
 	recent                         []string
@@ -149,7 +149,7 @@ func (s *session) add(line []byte) {
 		}
 		s.said(at, ask)
 		if strings.TrimSpace(text) != "" {
-			s.ending = ending(text)
+			s.ending, s.spoke = ending(text), at
 		}
 		s.keep("claude", at, text)
 	case "user":
@@ -221,6 +221,9 @@ func scan(home string) (sum summary, problems error) {
 		}
 		if t, err := time.Parse(time.RFC3339, s.lastInput); err == nil && t.After(sum.LastInput) {
 			sum.LastInput = t
+		}
+		if s.ask == "" {
+			s.asked, s.ask = judgedAsk(home, id, s)
 		}
 		if s.ask == "" {
 			continue

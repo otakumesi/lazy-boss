@@ -86,7 +86,8 @@ Collecting questions, draft replies, the list of choices and notifications need 
 
 - It reads the session logs under `~/.claude/projects`, and finds questions by their wording, in English and Japanese. Claude then checks each one.
 - It checks `~/.claude/sessions` to see which sessions are running.
-- For the line above the prompt, it keeps the titles of waiting sessions in `~/.claude/lazy-boss/waiting.json`, and refreshes them every 5 minutes while Claude works. It goes by phrases alone, so a session that needs no reply can slip in. This does not use Claude.
+- For the line above the prompt, it keeps the titles of waiting sessions in `~/.claude/lazy-boss/waiting.json`, and refreshes them every 5 minutes while Claude works. A session that needs no reply can slip in.
+- When Claude finishes an answer whose wording shows no question, Haiku judges once whether it needs you. It gets up to the last 3,000 characters of that answer, and this adds a little to your Claude usage. The result is kept in `~/.claude/lazy-boss/judged/`.
 - Your settings stay in `~/.claude/lazy-boss/config.json`. The IDs of the sessions that your servers listed are kept beside it in `listed.json`. When Claude reads a conversation on a server, one of these IDs is all it sends there.
 - If you choose a server, a helper program is copied to `~/.claude/lazy-boss/` there. Session titles and possible questions come back over ssh. To check whether one is still waiting, Claude also reads the last few messages of that session.
 - If you turn notifications on, a LaunchAgent checks every 15 minutes, without using Claude. You get one notification after 30 minutes without typing in any session, and at most one every 3 hours while you are typing.

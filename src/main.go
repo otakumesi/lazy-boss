@@ -163,6 +163,18 @@ func command(args []string) error {
 			return err
 		}
 		return encode(s)
+	case is(1, "worth-judging"):
+		message, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return err
+		}
+		worth, err := worthJudging(home, string(message))
+		if err != nil {
+			return err
+		}
+		return encode(worth)
+	case is(3, "needs-user"):
+		return recordNeedsUser(home, args[1], args[2])
 	case is(1, "waiting"):
 		rows, err := waiting(home, now)
 		if err != nil {
