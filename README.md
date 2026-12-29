@@ -66,12 +66,12 @@ agy plugin install https://github.com/otakumesi/lazy-boss
 
 To set it up, type `$lazy-boss:init` in Codex. `/init` there is a different command.
 
-To have Ctrl+G put the draft reply into the prompt box, start them like this, for example through an alias. The file is made when the first session starts with the plugin. When there is no draft, or the box is not empty, Ctrl+G opens your own editor. This imitates `$.prompt.fill`, which Claude Code mods use to write into the prompt box, through the external editor.
+Ctrl+G can put the draft reply into the prompt box. The setup offers to turn this on, or you can do it yourself. Write the full path, since `~` may not work there.
 
-```
-VISUAL=~/.claude/lazy-boss/draft codex
-VISUAL="$EDITOR" EDITOR=~/.claude/lazy-boss/draft agy
-```
+- **Codex**: add `VISUAL=/Users/you/.claude/lazy-boss/draft` to `~/.codex/.env`
+- **Antigravity**: add `"editor": "/Users/you/.claude/lazy-boss/draft"` to `~/.gemini/antigravity-cli/settings.json`
+
+When there is no draft, or the box is not empty, Ctrl+G opens your `$EDITOR`. This imitates `$.prompt.fill`, which Claude Code mods use to write into the prompt box, through the external editor. Remove the line when you uninstall.
 
 - **The conversations it checks go to the company behind the agent you ask**: OpenAI for Codex, Google for Antigravity. That includes your Claude Code sessions.
 - They run commands in a sandbox, which blocks saving the results, herdr and ssh. Allow `lazy-boss` to run outside it when asked.

@@ -21,6 +21,6 @@ In Codex and Antigravity, `lazy-boss` is not on the PATH: it is `../../bin/lazy-
 4. **Finish.** Run `lazy-boss setup-done`, so `list` stops suggesting it.
 5. **Report** with the `lazy-boss:status` skill. Close by telling the user they can ask "what is waiting for me?" (返事待ちは？) in any session, and change these choices with `/lazy-boss:init` (`$lazy-boss:init` in Codex). If herdr is installed, add that "arrange my sessions" (セッションを整理して) sorts them into herdr spaces by the work they belong to.
 
-   In Codex or Antigravity, also recommend starting it from now on with the line for that agent, so that Ctrl+G puts the draft reply into the prompt box. Give it as an alias for their shell's settings, and leave adding it to them:
-   - Codex: `alias codex='VISUAL=~/.claude/lazy-boss/draft codex'`
-   - Antigravity: `alias agy='VISUAL="$EDITOR" EDITOR=~/.claude/lazy-boss/draft agy'`
+   In Codex or Antigravity, also offer to have Ctrl+G put the draft reply into the prompt box, unless it is set already. It makes `~/.claude/lazy-boss/draft` the editor of that agent, and their own `$EDITOR` still opens when there is no draft. When they agree, make the change, with the full path of the home folder in place of `~`, and keep what else is in the file. It takes effect the next time the agent starts:
+   - Codex: the line `VISUAL=~/.claude/lazy-boss/draft` in `~/.codex/.env`
+   - Antigravity: `"editor": "~/.claude/lazy-boss/draft"` in `~/.gemini/antigravity-cli/settings.json`

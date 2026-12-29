@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 )
@@ -36,5 +37,17 @@ func TestVersionsMatch(t *testing.T) {
 		if json.Unmarshal(data, &manifest) != nil || manifest.Version != version {
 			t.Errorf("%s says %q, want %s", path, manifest.Version, version)
 		}
+	}
+}
+
+func TestDraftEditorOutlivesThePlugin(t *testing.T) {
+	home := t.TempDir()
+	if err := writeDraftEditor(home, "/removed/lazy-boss"); err != nil {
+		t.Fatal(err)
+	}
+	edit := exec.Command(draftPath(home), "prompt.md")
+	edit.Env = append(os.Environ(), "EDITOR=echo opened")
+	if out, err := edit.CombinedOutput(); string(out) != "opened prompt.md\n" {
+		t.Errorf("got %q, %v", out, err)
 	}
 }

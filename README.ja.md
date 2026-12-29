@@ -66,12 +66,12 @@ agy plugin install https://github.com/otakumesi/lazy-boss
 
 設定するには、Codex では `$lazy-boss:init` と入力します。Codex の `/init` は別のコマンドです。
 
-Ctrl+G で返事の下書きを入力欄に入れるには、次のように起動します。エイリアスにしておくと便利です。このファイルは、プラグインを入れて最初のセッションを始めたときに作られます。下書きがないときや、入力欄に何か書いてあるときは、Ctrl+G でいつものエディタが開きます。Claude Code の Mod が入力欄に書き込むときに使う `$.prompt.fill` を、外部エディタの機能で模したものです。
+Ctrl+G で、返事の下書きを入力欄に入れられます。設定のときにオンにするかを聞きますが、自分で書くこともできます。`~` は使えないことがあるので、フルパスで書いてください。
 
-```
-VISUAL=~/.claude/lazy-boss/draft codex
-VISUAL="$EDITOR" EDITOR=~/.claude/lazy-boss/draft agy
-```
+- **Codex**：`~/.codex/.env` に `VISUAL=/Users/you/.claude/lazy-boss/draft` を足す
+- **Antigravity**：`~/.gemini/antigravity-cli/settings.json` に `"editor": "/Users/you/.claude/lazy-boss/draft"` を足す
+
+下書きがないときや、入力欄に何か書いてあるときは、Ctrl+G で `$EDITOR` に決めたエディタが開きます。Claude Code の Mod が入力欄に書き込むときに使う `$.prompt.fill` を、外部エディタの機能で模したものです。アンインストールするときは、この行も消してください。
 
 - **確認する会話の中身は、聞いたエージェントの会社に送られます。** Codex なら OpenAI、Antigravity なら Google です。Claude Code のセッションの会話も含みます。
 - どちらもコマンドをサンドボックスの中で動かすため、そのままでは結果の保存、herdr、ssh が使えません。聞かれたら、`lazy-boss` をサンドボックスの外で動かすことを許可してください。

@@ -37,7 +37,11 @@ func draftPath(home string) string { return filepath.Join(stateDir(home), "draft
 
 // The plugin's own folder changes with each version; an editor setting needs a path that stays.
 func writeDraftEditor(home, self string) error {
-	script := "#!/bin/sh\nexec " + quote(self) + " draft \"$@\"\n"
+	script := fmt.Sprintf(`#!/bin/sh
+[ -x %[1]s ] && exec %[1]s draft "$@"
+case "$EDITOR" in */lazy-boss/draft) EDITOR= ;; esac
+exec ${EDITOR:-vi} "$@"
+`, quote(self))
 	if now, err := os.ReadFile(draftPath(home)); err == nil && string(now) == script {
 		return nil
 	}
