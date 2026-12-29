@@ -25,4 +25,4 @@ In Codex and Antigravity, `lazy-boss` is not on the PATH: it is `../../bin/lazy-
    - Codex: the line `VISUAL=~/.claude/lazy-boss/draft` in `~/.codex/.env`
    - Antigravity: `"editor": "~/.claude/lazy-boss/draft"` in `~/.gemini/antigravity-cli/settings.json`
 
-   Once it is set, tell them that Ctrl+G does this only after they close and reopen the agent, once, in every session open now, this one included; the conversation can be resumed (`codex resume` in Codex).
+   Once it is set, tell them that Ctrl+G does this only after they close and reopen the agent, once, in every session open now, this one included; the conversation can be resumed (`codex resume` in Codex). Tell them also how to get their own editor: press Ctrl+G again once the draft is in, or type a character first to write without the draft. It is `$EDITOR`, or vi when that is not set.
