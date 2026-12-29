@@ -31,20 +31,16 @@ type process struct {
 	started      time.Time
 }
 
-func above(pid int) (list []process) {
-	for next := strconv.Itoa(pid); next != "" && next != "0" && next != "1"; {
-		ps := exec.Command("ps", "-o", "ppid=,lstart=,command=", "-p", next)
-		ps.Env = append(os.Environ(), "LC_ALL=C")
-		out, _ := ps.Output()
-		fields := strings.Fields(string(out))
-		if len(fields) < 7 {
-			break
-		}
-		started, _ := time.ParseInLocation("Jan 2 15:04:05 2006", strings.Join(fields[2:6], " "), time.Local)
-		list = append(list, process{next, filepath.Base(fields[6]), slices.Contains(fields[7:], "resume"), started})
-		next = fields[0]
+func processOf(pid int) (p process) {
+	ps := exec.Command("ps", "-o", "lstart=,command=", "-p", strconv.Itoa(pid))
+	ps.Env = append(os.Environ(), "LC_ALL=C")
+	out, _ := ps.Output()
+	fields := strings.Fields(string(out))
+	if len(fields) < 6 {
+		return
 	}
-	return
+	started, _ := time.ParseInLocation("Jan 2 15:04:05 2006", strings.Join(fields[1:5], " "), time.Local)
+	return process{strconv.Itoa(pid), filepath.Base(fields[5]), slices.Contains(fields[6:], "resume"), started}
 }
 
 func made(id string) time.Time {
@@ -81,29 +77,28 @@ func pick(all []candidate, by process, cwd string) *session {
 	return all[0].read
 }
 
+// Only for the prompt box: what the agent runs, such as git, inherits the same editor but is not called by the agent itself.
 func draftHere(home string) string {
 	cwd, _ := os.Getwd()
-	for _, p := range above(os.Getppid()) {
-		a, known := agentCalled(p.command)
-		if !known {
+	by := processOf(os.Getppid())
+	a, known := agentCalled(by.command)
+	if !known {
+		return ""
+	}
+	var all []candidate
+	for _, log := range a.logs(home) {
+		if !a.running(home, log.id) {
 			continue
 		}
-		var all []candidate
-		for _, log := range a.logs(home) {
-			if !a.running(home, log.id) {
-				continue
-			}
-			if byUser, _ := a.byUser(log); !byUser {
-				continue
-			}
-			if s, err := a.read(home, log); err == nil {
-				all = append(all, candidate{log.id, a.pid(home, log.id), s})
-			}
+		if byUser, _ := a.byUser(log); !byUser {
+			continue
 		}
-		if s := pick(all, p, cwd); s != nil {
-			return s.draft()
+		if s, err := a.read(home, log); err == nil {
+			all = append(all, candidate{log.id, a.pid(home, log.id), s})
 		}
-		return ""
+	}
+	if s := pick(all, by, cwd); s != nil {
+		return s.draft()
 	}
 	return ""
 }

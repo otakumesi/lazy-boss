@@ -67,3 +67,10 @@ func TestEditorOpensWhenThereIsNoDraft(t *testing.T) {
 		t.Errorf("got %q", data)
 	}
 }
+
+func TestProcessOfReadsTheStart(t *testing.T) {
+	p := processOf(os.Getpid())
+	if p.command == "" || time.Since(p.started) > time.Hour || time.Since(p.started) < 0 {
+		t.Errorf("got %+v", p)
+	}
+}
