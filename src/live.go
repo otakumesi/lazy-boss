@@ -35,9 +35,13 @@ func liveSessions(home string) (list []live) {
 func (c config) notWaiting(all []live, open []question) []live {
 	return slices.DeleteFunc(slices.Clone(all), func(l live) bool {
 		held, _ := c.holding(question{ID: l.ID, Project: l.Project})
-		return held != "" || l.ID == os.Getenv("CLAUDE_CODE_SESSION_ID") ||
+		return held != "" || slices.Contains(asking(), l.ID) ||
 			slices.ContainsFunc(open, func(q question) bool { return q.ID == l.ID })
 	})
+}
+
+func asking() []string {
+	return []string{os.Getenv("CLAUDE_CODE_SESSION_ID"), os.Getenv("CODEX_THREAD_ID"), os.Getenv("ANTIGRAVITY_CONVERSATION_ID")}
 }
 
 func clean(s string, runes int) string {

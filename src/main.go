@@ -30,7 +30,9 @@ const usage = `usage:
   lazy-boss ask-first THING...      what Claude must never do without asking ("default", or "everything")
   lazy-boss language auto|en|ja     auto follows the language you write in
   lazy-boss setup-done              stop suggesting the setup
-  lazy-boss notify on|off|test      macOS notifications, checked every 15 minutes`
+  lazy-boss notify on|off|test      macOS notifications, checked every 15 minutes
+  lazy-boss instructions codex|agy  what the plugin tells Codex or Antigravity as a session starts
+  lazy-boss draft FILE              as their editor: put the draft reply into FILE, or open $EDITOR`
 
 var spaces = regexp.MustCompile(`[\s\x{3000}]+`)
 
@@ -296,6 +298,10 @@ func command(args []string) error {
 			return nil
 		}
 		return p.move()
+	case is(2, "instructions", "codex"), is(2, "instructions", "agy"):
+		return instruct(home, args[1])
+	case is(2, "draft"):
+		return editDraft(home, args[1])
 	case is(1, "setup-done"):
 		return change(home, func(c *config) { c.SetUp = true })
 	case is(3, "hold"):

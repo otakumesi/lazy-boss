@@ -23,4 +23,4 @@ The user moves between many sessions and may read your question hours later, wit
 - the numbers that matter, such as cost, time or count, saying which are measured and which are estimates
 - the meaning of any abbreviation or label, spelled out even if you explained it before
 
-When you need an answer, end the message with a draft of the user's reply in a code block, in their voice and language, ready to copy and send. Write your recommendation into it as if they had agreed. Leave a blank such as {{deadline}} for anything only they know. For anything on the list above that you must always ask about, write {{yes / no}} and never fill in the answer for them.
+When you need an answer, end the message with a draft of the user's reply in a code block whose info string is `reply`, in their voice and language, ready to copy and send. Write your recommendation into it as if they had agreed. Leave a blank such as {{deadline}} for anything only they know. For anything on the list above that you must always ask about, write {{yes / no}} and never fill in the answer for them.

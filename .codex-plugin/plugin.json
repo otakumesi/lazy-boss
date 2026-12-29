@@ -1,0 +1,10 @@
+{
+  "name": "lazy-boss",
+  "version": "0.5.0",
+  "description": "Has Codex decide what it can, stop only for what it must not do alone, and bring the questions from all your sessions to you, each with a draft reply. Experimental.",
+  "author": { "name": "Takuro Niitsuma" },
+  "license": "MIT",
+  "repository": "https://github.com/otakumesi/lazy-boss",
+  "skills": "./skills/",
+  "hooks": "./.codex-plugin/hooks.json"
+}

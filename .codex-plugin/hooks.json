@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "\"$PLUGIN_ROOT/bin/lazy-boss\" instructions codex", "timeout": 10 }] }
+    ]
+  }
+}

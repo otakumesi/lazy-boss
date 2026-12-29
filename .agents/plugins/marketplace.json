@@ -1,0 +1,12 @@
+{
+  "name": "lazy-boss",
+  "interface": { "displayName": "Lazy boss" },
+  "plugins": [
+    {
+      "name": "lazy-boss",
+      "source": { "source": "url", "url": "https://github.com/otakumesi/lazy-boss.git", "ref": "main" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

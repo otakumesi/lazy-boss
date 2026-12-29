@@ -1,0 +1,5 @@
+{
+  "instructions": {
+    "SessionStart": [{ "type": "command", "command": "./bin/lazy-boss instructions agy", "timeout": 10 }]
+  }
+}
