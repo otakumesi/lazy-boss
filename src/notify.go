@@ -140,7 +140,7 @@ func digest(home string, now time.Time) error {
 	if err := readJSON(statePath, &last); err != nil {
 		return err
 	}
-	sum, failed := scanAll(home, c.Servers)
+	sum, failed := collect(home, c.Servers, now)
 	var problems error
 	for name, err := range failed {
 		problems = errors.Join(problems, fmt.Errorf("%s %s: %w", now.Format(time.DateTime), name, err))

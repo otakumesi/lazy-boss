@@ -439,3 +439,60 @@ for (const [name, config, wanted, unwanted] of [
     }
   })
 }
+
+const ROW = {
+  plugin: 'lazy-boss',
+  component: 'AbovePrompt',
+  props: {
+    hasSurvey: false,
+    isCollapsed: false,
+    isWorking: true,
+    maxRows: 10,
+    bodyColumns: 100,
+    scroll: { offset: 0, bodyRows: 10 },
+    view: {},
+  },
+} as const
+
+test('while Claude works, the other sessions waiting for a reply are shown', async ($, on) => {
+  const runs: string[] = []
+  const found = ['自分', '一', '二', '三', '四'].map((name, i) => ({ id: `s${i}`, name }))
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+
+    return <Text>engine</Text>
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.id', () => ({ value: 's0' }))
+  on('command.register', () => ({ value: { command: 'reply' } }))
+  on('process.run', (_, e) => {
+    runs.push(e.argv.slice(1).join(' '))
+
+    return { value: { exitCode: 0, stdout: JSON.stringify(found), stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  const clock = mock.clock(on)
+  const shown = async (props: object) => {
+    const ui = await $.ui.mount({ ...ROW, props: { ...ROW.props, ...props }, surface: 'terminal' })
+    const text = (await ui.find({ type: 'Text' }))?.text
+    await ui.unmount()
+
+    return text
+  }
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  await clock.settle()
+
+  expect(runs).toEqual(['waiting'])
+  expect(await shown({})).toBe('4 waiting for your reply: 一, 二, 三 and 1 more')
+  expect(await shown({ isWorking: false })).toBe('engine')
+  expect(await shown({ hasSurvey: true })).toBe('engine')
+
+  await clock.advance(5 * 60_000)
+  expect(runs.length).toBe(2)
+  await $.turn.complete({ ...DONE, answer: 'done' })
+  await clock.advance(20 * 60_000)
+  expect(runs.length).toBe(2)
+})

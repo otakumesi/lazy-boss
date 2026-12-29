@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const version = "0.3.1"
+const version = "0.4.0"
 
 const remoteBinary = ".claude/" + plugin + "/" + plugin + "-" + version
 
@@ -155,6 +155,9 @@ func scanServer(host string) (sum summary, err error) {
 	for i := range sum.Questions {
 		sum.Questions[i].Host = host
 	}
+	for i := range sum.Live {
+		sum.Live[i].Host = host
+	}
 	return
 }
 
@@ -169,6 +172,7 @@ func scanAll(home string, hosts []string) (sum summary, failed map[string]error)
 			failed[name] = err
 		}
 		sum.Questions = append(sum.Questions, part.Questions...)
+		sum.Live = append(sum.Live, part.Live...)
 		if part.LastInput.After(sum.LastInput) {
 			sum.LastInput = part.LastInput
 		}

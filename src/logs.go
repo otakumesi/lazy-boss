@@ -27,6 +27,7 @@ type question struct {
 type summary struct {
 	LastInput time.Time
 	Questions []question
+	Live      []live
 }
 
 type session struct {
@@ -198,6 +199,7 @@ func projectsDir(home string) string {
 }
 
 func scan(home string) (sum summary, problems error) {
+	sum.Live = liveSessions(home)
 	paths, err := filepath.Glob(filepath.Join(projectsDir(home), "*", "*.jsonl"))
 	if err != nil {
 		return sum, err

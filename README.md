@@ -20,7 +20,7 @@ The plugin is for Claude Code. If you use another agent, or don't want a plugin,
 
 1. **"Your call."** Fewer questions. Claude goes ahead with the option it recommends, and at the end lists every choice it made: where, the options, what it chose and why. Press Tab to load that list into your prompt box, with an arrow (→) after each choice, and write after the arrow only where you want a change.
 2. **"Bring me options."** Easy to answer. Anything left to you comes with options, a recommendation, the numbers that matter (such as cost or time), and a draft reply in your prompt box. Fill in the `{{blanks}}` and press Enter.
-3. **"Wake me if you need me."** All in one place. Ask "what is waiting for me?" in any session to see the questions from all of them, on this Mac and on your ssh servers, even in sessions you have closed. "Open the session about X" takes you there. In herdr, it can also arrange your sessions into spaces by the work they belong to. You can also get a notification once you stop typing for a while.
+3. **"Wake me if you need me."** All in one place. Ask "what is waiting for me?" in any session to see the questions from all of them, on this Mac and on your ssh servers, even in sessions you have closed, followed by the running sessions that are not waiting. While Claude works, one line above the prompt names the other sessions waiting for you. "Open the session about X" takes you there. In herdr, it can also arrange your sessions into spaces by the work they belong to. You can also get a notification once you stop typing for a while.
 
 The first two are on **in every session** as soon as you install the plugin. Unless you change the list, Claude always asks before:
 
@@ -83,6 +83,8 @@ Collecting questions, draft replies, the list of choices and notifications need 
 ## 🔍 What it reads and writes
 
 - It reads the session logs under `~/.claude/projects`, and finds questions by their wording, in English and Japanese. Claude then checks each one.
+- It checks `~/.claude/sessions` to see which sessions are running.
+- For the line above the prompt, it keeps the titles of waiting sessions in `~/.claude/lazy-boss/waiting.json`, and refreshes them every 5 minutes while Claude works. It goes by phrases alone, so a session that needs no reply can slip in. This does not use Claude.
 - Your settings stay in `~/.claude/lazy-boss/config.json`. The IDs of the sessions that your servers listed are kept beside it in `listed.json`. When Claude reads a conversation on a server, one of these IDs is all it sends there.
 - If you choose a server, a helper program is copied to `~/.claude/lazy-boss/` there. Session titles and possible questions come back over ssh. To check whether one is still waiting, Claude also reads the last few messages of that session.
 - If you turn notifications on, a LaunchAgent checks every 15 minutes, without using Claude. You get one notification after 30 minutes without typing in any session, and at most one every 3 hours while you are typing.

@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, PromptDecoration, PromptOrigin, Register } from 'claude-code'
+import type { EngineInterface, PromptDecoration, PromptOrigin, Register, Timer } from 'claude-code'
 
-import type { Language } from '../types'
+import type { Language, Waiting } from '../types'
 import { deciding, languageOf, readSettings } from './settings'
 
 // Has Claude decide what it can (see settings.ts for what it must ask first),
@@ -18,7 +18,11 @@ const review = atom({ plugin: 'lazy-boss', key: 'review' } as const, [])
 const isOn = atom({ plugin: 'lazy-boss', key: 'isOn' } as const, true)
 const language = atom({ plugin: 'lazy-boss', key: 'language' } as const, null)
 
+const waiting = atom({ plugin: 'lazy-boss', key: 'waiting' } as const, [])
+
 const ARROW = '→'
+const COLLECT_EVERY = 5 * 60_000
+const NAMES_SHOWN = 3
 
 const ENGLISH = {
   other: 'Anything else: none',
@@ -39,6 +43,9 @@ const ENGLISH = {
   discard: 'Discard',
   moved: 'The draft reply is in the prompt box.',
   opened: 'Opened the draft reply.',
+  others: (n: number) => `${n} waiting for your reply: `,
+  comma: ', ',
+  more: (n: number) => ` and ${n} more`,
 }
 
 const JAPANESE: typeof ENGLISH = {
@@ -60,6 +67,9 @@ const JAPANESE: typeof ENGLISH = {
   discard: '破棄',
   moved: '返信の下書きを入力欄に入れました。',
   opened: '返信の下書きを開きました。',
+  others: n => `返事待ち ${n}件：`,
+  comma: '、',
+  more: n => ` ほか${n}件`,
 }
 
 /** The words to show: in the language known so far, else in that of the text. */
@@ -289,8 +299,51 @@ async function send($: EngineInterface, text: string): Promise<void> {
   void $.prompt.submit({ text })
 }
 
+/** Looks for the other sessions waiting for a reply; on a failure the last ones stay. */
+async function lookAround($: EngineInterface): Promise<void> {
+  try {
+    const { exitCode, stdout } = await $.process.run([`${$.plugin.root}/bin/lazy-boss`, 'waiting'], { timeoutMs: 150_000 })
+    if (exitCode !== 0) {
+      return
+    }
+    const own = await $.session.id()
+    const found = (JSON.parse(stdout) as Waiting[]).filter(one => one.id !== own)
+    await update($, waiting, () => found)
+  } catch (error) {
+    $.ui.log(`lazy-boss waiting: ${String(error)}`, { to: 'debug' })
+  }
+}
+
 export const register: Register = on => {
+  let isInteractive = false
+  let looking: Timer | null = null
+
+  on('turn.start', ($, e, next) => {
+    if (isInteractive && e.agentId === undefined) {
+      looking?.cancel()
+      void lookAround($)
+      looking = $.clock.every(COLLECT_EVERY, () => void lookAround($))
+    }
+
+    return next(e)
+  })
+
+  // While Claude works, there is time to answer another session.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const others = await read($, waiting)
+    if (!e.props.isWorking || e.props.hasSurvey || others.length === 0) {
+      return next(e)
+    }
+    const { Text } = $.ui.resolve(e)
+    const names = others.slice(0, NAMES_SHOWN).map(one => one.name)
+    const words = wordsFor(names.join(' '), await read($, language))
+    const more = others.length > names.length ? words.more(others.length - names.length) : ''
+
+    return <Text dimColor wrap="truncate">{words.others(others.length) + names.join(words.comma) + more}</Text>
+  })
+
   on('session.start', async ($, e, next) => {
+    isInteractive = e.isInteractive
     await $.command.register({
       name: 'reply',
       description: 'Put the last reply draft in the prompt box, or a pane (on / off toggles drafts)',
@@ -344,6 +397,10 @@ export const register: Register = on => {
   })
 
   on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      looking?.cancel()
+      looking = null
+    }
     const result = await next(e)
     if (e.agentId !== undefined || e.reason !== 'answer') {
       return result

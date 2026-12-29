@@ -13,7 +13,7 @@ import (
 )
 
 const usage = `usage:
-  lazy-boss list                    questions waiting for a reply, oldest first
+  lazy-boss list                    questions waiting for a reply, oldest first, then the other running sessions
   lazy-boss read ID                 the end of that session's conversation
   lazy-boss open [-n] ID [SPACE]    go to that session (-n: only say where it is; SPACE: the herdr space to resume it in)
   lazy-boss spaces                  herdr spaces and the sessions in them
@@ -50,10 +50,13 @@ func list(home string, now time.Time) error {
 	if !c.SetUp {
 		fmt.Println("not set up: showing this machine only; /lazy-boss:init sets where to collect from, notifications, what Claude must ask first, and the language")
 	}
-	sum, failed := scanAll(home, c.Servers)
+	sum, failed := collect(home, c.Servers, now)
 	seen := listed{}
 	for _, q := range sum.Questions {
 		seen.add(q.Host, q.ID)
+	}
+	for _, l := range sum.Live {
+		seen.add(l.Host, l.ID)
 	}
 	open, held := c.split(sum.Questions)
 	slices.SortFunc(open, func(a, b question) int { return a.Asked.Compare(b.Asked) })
@@ -65,6 +68,19 @@ func list(home string, now time.Time) error {
 		}
 		fmt.Printf("\n%s  %s  [%s, %s]  asked %s (%s ago)\n  %s\n", q.ID[:min(8, len(q.ID))], q.name(), q.Project, host,
 			q.Asked.Local().Format("2006-01-02 15:04 MST"), english.waited(now.Sub(q.Asked)), shorten(q.Ask, 300))
+	}
+	running := c.notWaiting(sum.Live, open)
+	slices.SortFunc(running, func(a, b live) int { return b.Since.Compare(a.Since) })
+	if len(running) > 0 {
+		fmt.Printf("\nrunning, no question found: %d\n", len(running))
+	}
+	for _, l := range running {
+		host := l.Host
+		if host == "" {
+			host = "this machine"
+		}
+		fmt.Printf("  %s  %s  [%s, %s]  %s for %s\n", l.ID[:min(8, len(l.ID))], clean(l.Title, 80), clean(l.Project, 40), host,
+			clean(l.Status, 20), english.waited(now.Sub(l.Since)))
 	}
 	for _, name := range slices.Sorted(maps.Keys(held)) {
 		fmt.Printf("\non hold: %s: %s (%d)\n", name, c.Hold[name], len(held[name]))
@@ -144,6 +160,12 @@ func command(args []string) error {
 			return err
 		}
 		return encode(s)
+	case is(1, "waiting"):
+		rows, err := waiting(home, now)
+		if err != nil {
+			return err
+		}
+		return encode(rows)
 	case is(1, "digest"):
 		return digest(home, now)
 	case is(1, "list"):
