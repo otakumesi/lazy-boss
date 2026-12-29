@@ -8,7 +8,7 @@ import (
 )
 
 func TestInstructionsFollowTheSettings(t *testing.T) {
-	data, err := os.ReadFile("../AGENTS_EXAMPLE.md")
+	data, err := os.ReadFile("../instructions.md")
 	if err != nil {
 		t.Fatal(err)
 	}

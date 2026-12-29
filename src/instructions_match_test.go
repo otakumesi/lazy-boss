@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestAgentsExampleMatchesThePlugin(t *testing.T) {
+func TestInstructionsMatchThePlugin(t *testing.T) {
 	read := func(path string) string {
 		data, err := os.ReadFile(path)
 		if err != nil {
@@ -15,7 +15,7 @@ func TestAgentsExampleMatchesThePlugin(t *testing.T) {
 		}
 		return string(data)
 	}
-	shared := read("../AGENTS_EXAMPLE.md")
+	shared := read("../instructions.md")
 	settings := read("../hooks/settings.ts")
 	asking, _, found := strings.Cut(read("../hooks/register.tsx"), "\n# Reply drafts")
 	if !found {
@@ -31,7 +31,7 @@ func TestAgentsExampleMatchesThePlugin(t *testing.T) {
 	}
 	for _, line := range lines {
 		if !strings.Contains(shared, line+"\n") {
-			t.Errorf("AGENTS_EXAMPLE.md lacks: %s", line)
+			t.Errorf("instructions.md lacks: %s", line)
 		}
 	}
 }

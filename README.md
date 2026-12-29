@@ -16,7 +16,7 @@ Think of it as agents that use their own judgment, plus a **minimal Chief of Sta
 
 **[herdr](https://herdr.dev) is recommended for jumping between sessions.** It is a terminal multiplexer for coding agents, and with it jumping works the same way in any terminal, on your Mac and on servers. Without herdr, you can jump on your Mac in Otty, Terminal, iTerm2 or Ghostty, but only Otty has had much testing. Arranging sessions needs herdr. Everything else works without any of these.
 
-The plugin is for Claude Code, and also installs in [Codex and the Antigravity CLI](#-codex-and-antigravity-experimental) as an experiment. If you use another agent, or don't want a plugin, you can [copy the instructions](#-without-the-plugin) and get part of it: your agent makes routine decisions and reports them, and asks with options and a draft reply. Collecting questions, jumping to sessions and notifications need the plugin.
+The plugin is for Claude Code, and also installs in [Codex and the Antigravity CLI](#-codex-and-antigravity-experimental) as an experiment.
 
 ## 😴 What changes
 
@@ -76,20 +76,7 @@ VISUAL="$EDITOR" EDITOR=~/.claude/lazy-boss/draft agy
 - **The conversations it checks go to the company behind the agent you ask**: OpenAI for Codex, Google for Antigravity. That includes your Claude Code sessions.
 - They run commands in a sandbox, which blocks saving the results, herdr and ssh. Allow `lazy-boss` to run outside it when asked.
 - In Codex, no draft appears when it cannot tell which session the box belongs to, such as with two sessions in one folder.
-- There is no need to copy AGENTS_EXAMPLE.md: the plugin gives the same instructions as a session starts.
 - The line above the prompt, `/reply`, and correcting choices with Tab are in Claude Code only.
-
-## 📋 Without the plugin
-
-The first two lines, "Your call" and "Bring me options", are only instructions. Copy [AGENTS_EXAMPLE.md](AGENTS_EXAMPLE.md) into:
-
-- **Claude Code**: `CLAUDE.md` in a project, or `~/.claude/CLAUDE.md` for all of them
-- **Codex, Antigravity and other agents that read it**: `AGENTS.md`
-- **claude.ai and other chats**: the custom instructions, or a project's instructions
-
-Edit the list of things to ask about first as you like. The instructions are in English, but replies come in your language. Use either the plugin or this file, not both.
-
-This way, the draft reply comes at the end of the message, for you to copy. Collecting from all sessions, opening them and notifications are not included.
 
 ## 🧰 What you need
 

@@ -49,7 +49,7 @@ func instruct(home, agent string) error {
 	if err != nil {
 		return err
 	}
-	text, err := os.ReadFile(filepath.Join(filepath.Dir(self), "..", "AGENTS_EXAMPLE.md"))
+	text, err := os.ReadFile(filepath.Join(filepath.Dir(self), "..", "instructions.md"))
 	if err != nil {
 		return err
 	}
